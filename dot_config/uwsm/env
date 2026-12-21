@@ -1,0 +1,2 @@
+# Sourced by uwsm at login. Arch's menu file so KDE apps (Dolphin "Open with") see all apps.
+export XDG_MENU_PREFIX=arch-

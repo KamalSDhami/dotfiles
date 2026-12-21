@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# brave-gtk-theme: make Brave Origin use the GTK system theme (colours follow ~/.config/gtk-*/gtk.css from matugen).
+# Brave must be closed. Same as the "GTK" choice in brave://settings/appearance.
+set -euo pipefail
+DIR="$HOME/.config/BraveSoftware/Brave-Origin"
+F="$DIR/Default/Preferences"
+if [ -L "$DIR/SingletonLock" ] && kill -0 "$(readlink "$DIR/SingletonLock" | sed 's/.*-//')" 2>/dev/null; then
+    echo "brave-gtk-theme: close Brave first" >&2
+    exit 1
+fi
+cp "$F" "$F.bak-$(date +%F)"
+python3 - "$F" <<'PY'
+import json, sys
+f = sys.argv[1]
+p = json.load(open(f))
+p.setdefault('extensions', {}).setdefault('theme', {})['system_theme'] = 1
+json.dump(p, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
+PY
+echo "Brave now uses the GTK theme."

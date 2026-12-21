@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# theme-apply: push the GTK/cursor settings into dconf and the live compositor.
+# Colours come from matugen (see ~/.config/matugen/config.toml). Run at login by theme-apply.service.
+set -u
+S=org.gnome.desktop.interface
+gsettings set $S gtk-theme 'adw-gtk3-dark'
+gsettings set $S icon-theme 'MacTahoe-dark'
+gsettings set $S cursor-theme 'MacTahoe-cursors'
+gsettings set $S cursor-size 24
+gsettings set $S font-name 'Inter 10'
+gsettings set $S document-font-name 'Inter 10'
+gsettings set $S monospace-font-name 'JetBrainsMono Nerd Font 10'
+gsettings set $S color-scheme 'prefer-dark'
+gsettings set org.gnome.desktop.wm.preferences button-layout 'close,minimize,maximize:'
+command -v hyprctl >/dev/null && hyprctl setcursor MacTahoe-cursors 24 >/dev/null 2>&1 || true
+exit 0

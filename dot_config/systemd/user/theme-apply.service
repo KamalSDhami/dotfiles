@@ -1,0 +1,11 @@
+[Unit]
+Description=Apply GTK/cursor theme settings to dconf
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/theme-apply
+
+[Install]
+WantedBy=graphical-session.target

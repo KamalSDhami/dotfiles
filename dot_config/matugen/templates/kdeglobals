@@ -2,12 +2,21 @@
 [General]
 ColorScheme=Matugen
 Name=Matugen
+font=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+menuFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+smallestReadableFont=Inter,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+fixed=JetBrainsMono Nerd Font,10,-1,5,400,0,0,0,1,0,0,0,0,0,0,1
+
+[UiSettings]
+ColorScheme=Matugen
 
 [Icons]
-Theme=Papirus-Dark
+Theme=MacTahoe-dark
 
 [KDE]
 widgetStyle=Breeze
+SingleClick=false
 
 [Colors:View]
 BackgroundNormal={{colors.surface_container_low.default.red}},{{colors.surface_container_low.default.green}},{{colors.surface_container_low.default.blue}}

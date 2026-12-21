@@ -29,7 +29,6 @@ github-cli                  # gh, GitHub login and repo creation
 # Lock screen, idle, Qt theming
 hyprlock                    # lock screen, config ~/.config/hypr/hyprlock.conf
 hypridle                    # idle daemon: dim, lock, screen off, suspend
-papirus-icon-theme          # icon theme (Papirus-Dark)
 # Quickshell shell (bar, notifications, picker). Most were already installed as dependencies of other packages.
 ffmpeg                      # wallpaper thumbnails: `wallpaper index` makes 480x270 jpgs in ~/.cache/wallpaper-thumbs
 adwaita-icon-theme          # symbolic icons drawn by the quickshell bar and panels
@@ -37,7 +36,16 @@ adwaita-fonts               # "Adwaita Sans", the shell font (Inter-like)
 qt6-5compat                 # Qt5Compat.GraphicalEffects, recolours the icons
 qt6-svg                     # SVG icon loading in quickshell
 upower                      # battery info for the bar (D-Bus activated)
-plasma-integration          # Qt platform theme "kde": makes Dolphin and Qt6 apps follow ~/.config/kdeglobals (matugen). Pulls plasma-workspace + deps
 inter-font                  # Inter typeface: lock screen clock/labels (hyprlock) and SDDM login screen
 ttf-nerd-fonts-symbols      # "Symbols Nerd Font" icon glyphs: lock screen status row (hyprlock) and SDDM login screen
 wtype                       # type keys into a Wayland compositor: lock screen failed-password tests
+# System theming v2 (ASSE-8): Qt via hyprqt6engine (AUR), GTK via adw-gtk3 + matugen gtk.css, Inter, MacTahoe icons/cursors (AUR)
+ttf-jetbrains-mono-nerd     # monospace font (fontconfig default), with Nerd Font glyphs
+adw-gtk-theme               # GTK3 theme matching libadwaita; colours overridden by matugen gtk.css
+xdg-desktop-portal-gtk      # file chooser + dark-mode setting for Brave/GTK apps (the KDE portal is gone)
+qt5ct                       # Qt5 platform theme (fallback after hyprqt6engine), palette from matugen
+archlinux-xdg-menu          # arch-applications.menu: KDE apps (Dolphin "Open with") see all apps; needs XDG_MENU_PREFIX=arch- (~/.config/uwsm/env)
+breeze                      # Breeze Qt style, used by Dolphin and Qt6 apps (kept after plasma removal)
+kded                        # KDE daemon, used by KIO (kept after plasma removal)
+kde-cli-tools               # kioclient, kde-open (kept after plasma removal)
+kio-fuse                    # open remote files from Dolphin (kept after plasma removal)
