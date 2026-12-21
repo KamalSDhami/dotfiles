@@ -33,8 +33,8 @@ PanelOverlay {
         x: on ? 0 : (page === "" ? -48 : width)
         opacity: on ? 1 : 0
         visible: opacity > 0.01
-        Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeDrawer } }
-        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+        Behavior on x { enabled: win.active; NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeDrawer } }
+        Behavior on opacity { enabled: win.active; NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
     }
 
     Item {

@@ -45,19 +45,30 @@ Item {
             id: stack
             visible: !root.open
             width: parent.width
-            height: visible ? top.implicitHeight + (root.group.items.length > 2 ? 14 : 8) : 0
-            Rectangle {
+            height: visible ? top.implicitHeight + (root.group.items.length > 2 ? 12 : 6) : 0
+            // plates are clipped to the strip below the card, so they never show through it
+            Item {
                 visible: root.group.items.length > 2
-                x: 16; y: top.implicitHeight + 6
-                width: parent.width - 32; height: 16; radius: 14
-                color: Theme.alpha(Theme.fg, 0.07)
-                border.width: 1; border.color: Theme.alpha(Theme.fg, 0.08)
+                x: 20; y: top.implicitHeight + 5
+                width: parent.width - 40; height: 7
+                clip: true
+                Rectangle {
+                    y: parent.height - height
+                    width: parent.width; height: 28; radius: 18
+                    color: Theme.alpha(Theme.fg, 0.1)
+                    border.width: 1; border.color: Theme.alpha(Theme.fg, 0.07)
+                }
             }
-            Rectangle {
-                x: 8; y: top.implicitHeight - 6
-                width: parent.width - 16; height: 18; radius: 16
-                color: Theme.alpha(Theme.fg, 0.11)
-                border.width: 1; border.color: Theme.alpha(Theme.fg, 0.1)
+            Item {
+                x: 10; y: top.implicitHeight - 1
+                width: parent.width - 20; height: 7
+                clip: true
+                Rectangle {
+                    y: parent.height - height
+                    width: parent.width; height: 28; radius: 18
+                    color: Theme.alpha(Theme.fg, 0.16)
+                    border.width: 1; border.color: Theme.alpha(Theme.fg, 0.16)
+                }
             }
             NotificationCard {
                 id: top

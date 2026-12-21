@@ -23,6 +23,7 @@ Singleton {
         ccPage = page
         open = "control"
     }
+    function toggleBattery() { open = open === "battery" ? "" : "battery" }
     function close() { open = ""; menu = ""; trayItem = null }
     function openTray(item, right) { trayItem = item; trayRight = right; open = "tray" }
     function toggleMenu(id, x) {

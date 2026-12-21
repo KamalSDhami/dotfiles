@@ -21,3 +21,4 @@ NotificationGroup NotificationGroup.qml
 ModalOverlay ModalOverlay.qml
 PowerMenu PowerMenu.qml
 AboutPanel AboutPanel.qml
+BatteryMenu BatteryMenu.qml

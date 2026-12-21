@@ -10,3 +10,4 @@ singleton Menus Menus.qml
 singleton Wifi Wifi.qml
 singleton Sound Sound.qml
 singleton BtPair BtPair.qml
+singleton Profiles Profiles.qml

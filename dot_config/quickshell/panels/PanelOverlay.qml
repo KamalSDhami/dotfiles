@@ -64,7 +64,7 @@ PanelWindow {
             scale: win.quick ? 1 : 0.96 + 0.04 * win.reveal
             transform: Translate { y: win.quick ? -3 * (1 - win.reveal) : -8 * (1 - win.reveal) }
             transformOrigin: win.fromLeft ? Item.TopLeft : Item.TopRight
-            Behavior on height { enabled: !win.quick; NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeDrawer } }
+            Behavior on height { enabled: !win.quick && win.reveal > 0.99; NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeDrawer } }
             // swallow clicks so they do not reach the closing area behind
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
         }

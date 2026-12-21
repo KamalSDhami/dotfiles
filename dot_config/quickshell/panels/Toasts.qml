@@ -116,7 +116,7 @@ PanelWindow {
                 }
                 visible: newestOfApp && slot < win.maxShown
                 width: 360
-                height: visible ? card.implicitHeight + 8 + (stackSize > 1 ? 8 : 0) : 0
+                height: visible ? card.implicitHeight + 8 + (stackSize > 2 ? 12 : stackSize > 1 ? 6 : 0) : 0
 
                 readonly property real seconds: {
                     if (model.urgency === 2) return 0
@@ -129,12 +129,29 @@ PanelWindow {
                     repeat: false
                     onTriggered: Notifs.hideToast(row.model.uid)
                 }
-                Rectangle {
+                Item {
+                    visible: row.stackSize > 2
+                    x: 20; y: card.implicitHeight + 5
+                    width: parent.width - 40; height: 7
+                    clip: true
+                    Rectangle {
+                        y: parent.height - height
+                        width: parent.width; height: 28; radius: 18
+                        color: Theme.alpha(Theme.surfaceContainerHigh, 0.65)
+                        border.width: 1; border.color: Theme.hairline
+                    }
+                }
+                Item {
                     visible: row.stackSize > 1
-                    x: 10; y: card.implicitHeight - 12
-                    width: parent.width - 20; height: 20; radius: 18
-                    color: Theme.alpha(Theme.surfaceContainerHigh, 0.7)
-                    border.width: 1; border.color: Theme.hairline
+                    x: 10; y: card.implicitHeight - 1
+                    width: parent.width - 20; height: 7
+                    clip: true
+                    Rectangle {
+                        y: parent.height - height
+                        width: parent.width; height: 28; radius: 18
+                        color: Theme.alpha(Theme.surfaceContainerHigh, 0.9)
+                        border.width: 1; border.color: Theme.hairline
+                    }
                 }
                 NotificationCard {
                     id: card

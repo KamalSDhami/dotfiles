@@ -77,4 +77,11 @@ Singleton {
         if (secs > 0) { const h = Math.floor(secs / 3600), m = Math.round((secs % 3600) / 60); t = (h > 0 ? h + " h " : "") + m + " min" }
         return pct + (full ? " · Charged" : charging ? " · Charging" + (t ? ", " + t + " to full" : "") : (t ? " · " + t + " left" : ""))
     }
+    readonly property string batteryDetail: {
+        if (!hasBattery) return ""
+        const secs = charging ? battery.timeToFull : battery.timeToEmpty
+        let t = ""
+        if (secs > 0) { const h = Math.floor(secs / 3600), m = Math.round((secs % 3600) / 60); t = (h > 0 ? h + " h " : "") + m + " min" }
+        return full ? "Fully charged" : charging ? (t ? t + " until full" : "Charging") : (t ? t + " remaining" : "On battery")
+    }
 }

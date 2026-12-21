@@ -45,6 +45,12 @@ PanelWindow {
         anchors.verticalCenterOffset: -0.5
         spacing: 0
         TrayArea { anchors.verticalCenter: parent.verticalCenter }
+        BarButton {
+            anchors.verticalCenter: parent.verticalCenter
+            padding: 7
+            onClicked: { Ui.close(); Quickshell.execDetached(["vicinae", "toggle"]) }
+            Icon { anchors.verticalCenter: parent.verticalCenter; name: "magnifying-glass"; size: 16; bold: true }
+        }
         StatusCluster { anchors.verticalCenter: parent.verticalCenter }
         ClockButton { anchors.verticalCenter: parent.verticalCenter }
     }

@@ -2,7 +2,7 @@ import QtQuick
 import "../common"
 import "../services"
 
-// Wi-Fi, Bluetooth, volume, battery: each its own hover pill, each opens Control Center on its page.
+// Wi-Fi, Bluetooth, volume, battery: each its own hover pill, each opens Control Center on its page; battery has its own popover.
 // The Control Center glyph sits last, like the macOS menu bar.
 Row {
     id: root
@@ -16,7 +16,8 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
         visible: Sys.hasBattery
         padding: 7
-        onClicked: Ui.showControl("")
+        active: Ui.open === "battery"
+        onClicked: Ui.toggleBattery()
         Row {
             height: parent.height
             spacing: 3

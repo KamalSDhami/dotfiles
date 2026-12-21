@@ -14,6 +14,7 @@ ShellRoot {
             required property var modelData
             Bar { screen: modelData }
             ControlCenter { screen: modelData }
+            BatteryMenu { screen: modelData }
             NotificationCenter { screen: modelData }
             MenuPopover { screen: modelData }
             TrayMenu { screen: modelData }
@@ -42,6 +43,11 @@ ShellRoot {
     IpcHandler {
         target: "menu"
         function open(id: string): void { Ui.toggleMenu(id, id === "logo" ? 6 : id === "app" ? 40 : 160) }
+        function close(): void { Ui.close() }
+    }
+    IpcHandler {
+        target: "battery"
+        function toggle(): void { Ui.toggleBattery() }
         function close(): void { Ui.close() }
     }
     IpcHandler {
