@@ -40,3 +40,4 @@ upower                      # battery info for the bar (D-Bus activated)
 plasma-integration          # Qt platform theme "kde": makes Dolphin and Qt6 apps follow ~/.config/kdeglobals (matugen). Pulls plasma-workspace + deps
 inter-font                  # Inter typeface: lock screen clock/labels (hyprlock)
 ttf-nerd-fonts-symbols      # "Symbols Nerd Font" icon glyphs: lock screen status row (hyprlock)
+wtype                       # type keys into a Wayland compositor: lock screen failed-password tests
