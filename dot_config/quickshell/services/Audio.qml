@@ -10,11 +10,11 @@ Singleton {
     readonly property bool muted: sink && sink.audio ? sink.audio.muted : false
     readonly property string deviceName: sink ? (sink.description || sink.nickname || sink.name) : ""
 
-    readonly property string iconName: {
-        if (muted || volume <= 0.001) return "status/audio-volume-muted-symbolic"
-        if (volume < 0.34) return "status/audio-volume-low-symbolic"
-        if (volume < 0.67) return "status/audio-volume-medium-symbolic"
-        return "status/audio-volume-high-symbolic"
+    readonly property string glyph: {
+        if (muted || volume <= 0.001) return "speaker-x"
+        if (volume < 0.34) return "speaker-low"
+        if (volume < 0.67) return "speaker-low"
+        return "speaker-high"
     }
 
     PwObjectTracker { objects: [Pipewire.defaultAudioSink] }

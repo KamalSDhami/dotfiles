@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# Power menu in Vicinae dmenu. Needs a pick, so no single-key accidental exit.
-choice=$(printf '%s\n' "Lock" "Cancel" "Logout" "Reboot" "Shutdown" | vicinae dmenu -p "Power") || exit 0
+# Power menu: the quickshell overlay (Lock, Sleep, Restart, Shut Down, Log Out with a confirm step).
+# Falls back to a Vicinae list if the shell is not running.
+if qs ipc call power toggle >/dev/null 2>&1; then
+    exit 0
+fi
 
+choice=$(printf '%s\n' "Lock" "Sleep" "Restart" "Shut Down" "Log Out" | vicinae dmenu -p "Power") || exit 0
 case "$choice" in
-    Lock)     pidof hyprlock || hyprlock ;;
-    Logout)   uwsm stop ;;
-    Reboot)   systemctl reboot ;;
-    Shutdown) systemctl poweroff ;;
-    *)        exit 0 ;;
+    Lock)       pidof hyprlock || hyprlock ;;
+    Sleep)      systemctl suspend ;;
+    Restart)    systemctl reboot ;;
+    "Shut Down") systemctl poweroff ;;
+    "Log Out")  uwsm stop ;;
 esac

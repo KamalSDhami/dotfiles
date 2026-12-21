@@ -6,7 +6,7 @@ import "../services"
 BarButton {
     id: root
     active: Ui.open === "notifications"
-    padding: 9
+    padding: 8
     onClicked: Ui.toggle("notifications")
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -17,8 +17,9 @@ BarButton {
         Icon {
             anchors.verticalCenter: parent.verticalCenter
             visible: Notifs.dnd
-            name: "status/weather-clear-night-symbolic"
-            size: 13
+            name: "moon"
+            filled: true
+            size: 12
             color: Theme.fgDim
         }
         Rectangle {
@@ -27,13 +28,11 @@ BarButton {
             width: 6; height: 6; radius: 3
             color: Theme.primary
         }
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDateTime(clock.date, "ddd d MMM  h:mm AP")
-            color: Theme.fg
-            font.family: Theme.fontFamily
-            font.pixelSize: 13
+        Label {
+            height: parent.height
+            text: Qt.formatDateTime(clock.date, "ddd d MMM") + "   " + Qt.formatDateTime(clock.date, "h:mm AP")
             font.weight: Font.Medium
+            font.features: ({ "tnum": 1 })
         }
     }
 }

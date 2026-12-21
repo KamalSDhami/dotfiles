@@ -175,7 +175,7 @@ PanelWindow {
                 id: shuffleRow
                 anchors.centerIn: parent
                 spacing: 6
-                Icon { anchors.verticalCenter: parent.verticalCenter; name: "status/media-playlist-shuffle-symbolic"; size: 14 }
+                Icon { anchors.verticalCenter: parent.verticalCenter; name: "swap"; size: 14 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Surprise me"
@@ -262,7 +262,7 @@ PanelWindow {
                             anchors.margins: 7
                             width: 20; height: 20; radius: 10
                             color: Theme.primary
-                            Icon { anchors.centerIn: parent; name: "actions/object-select-symbolic"; size: 12; color: Theme.primaryFg }
+                            Icon { anchors.centerIn: parent; name: "check"; size: 12; color: Theme.primaryFg }
                         }
                     }
                     Text {

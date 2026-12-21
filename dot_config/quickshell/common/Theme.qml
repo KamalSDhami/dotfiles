@@ -11,15 +11,15 @@ Singleton {
 
     readonly property string home: Quickshell.env("HOME")
     readonly property string bin: home + "/.local/bin"
-    readonly property string iconDir: "file:///usr/share/icons/Adwaita/symbolic/"
-
+    
     // ---- design tokens ----
-    readonly property string fontFamily: "Adwaita Sans"
-    readonly property int barHeight: 28
-    readonly property int radiusPanel: 20
-    readonly property int radiusCard: 14
+    readonly property string fontFamily: "Inter"
+    readonly property int barHeight: 26
+    readonly property int radiusPanel: 26
+    readonly property int radiusCard: 18
     readonly property int radiusControl: 10
     readonly property var easeOut: [0.23, 1, 0.32, 1, 1, 1]
+    readonly property var easeDrawer: [0.32, 0.72, 0, 1, 1, 1]
     readonly property var easeInOut: [0.77, 0, 0.175, 1, 1, 1]
 
     // ---- matugen palette (dark fallback until the file loads) ----
@@ -70,15 +70,17 @@ Singleton {
 
     // ---- derived surfaces (translucent, blurred by Hyprland layer rules) ----
     function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
-    readonly property color barFill: alpha(surface, 0.55)
-    readonly property color glass: alpha(surfaceContainer, 0.82)
-    readonly property color glassHigh: alpha(surfaceContainerHigh, 0.88)
-    readonly property color card: alpha(surfaceContainerHighest, 0.55)
-    readonly property color cardHover: alpha(surfaceContainerHighest, 0.85)
+    readonly property color barFill: alpha(surface, 0.62)
+    readonly property color glass: alpha(surfaceContainerLow, 0.66)
+    readonly property color glassHigh: alpha(surfaceContainer, 0.74)
+    readonly property color card: alpha(fg, 0.085)
+    readonly property color cardTop: alpha(fg, 0.125)
+    readonly property color cardHover: alpha(fg, 0.15)
     readonly property color hairline: alpha(fg, 0.10)
-    readonly property color hairlineStrong: alpha(fg, 0.18)
-    readonly property color hoverFill: alpha(fg, 0.10)
-    readonly property color pressFill: alpha(fg, 0.16)
+    readonly property color hairlineStrong: alpha(fg, 0.16)
+    readonly property color hoverFill: alpha(fg, 0.11)
+    readonly property color pressFill: alpha(fg, 0.18)
+    readonly property color fgFaint: alpha(fg, 0.5)
 
     // colors.json keys use Material names; "on*" cannot be QML property names.
     readonly property var renames: ({

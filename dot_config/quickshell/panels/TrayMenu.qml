@@ -35,7 +35,7 @@ PanelWindow {
     Item {
         id: panel
         width: 236
-        height: Math.min(list.contentHeight + 12 + (win.stack.length > 0 ? 30 : 0), win.height - 20)
+        height: Math.min(list.contentHeight + 10 + (win.stack.length > 0 ? 30 : 0), win.height - 20)
         x: Math.max(8, Math.min(win.width - width - 8, Ui.trayRight - width))
         y: 6
         opacity: win.reveal
@@ -44,7 +44,7 @@ PanelWindow {
         transform: Translate { y: -6 * (1 - win.reveal) }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 
-        Glass { anchors.fill: parent; radius: 14; fill: Theme.glassHigh }
+        Glass { anchors.fill: parent; radius: 11; fill: Theme.glassHigh; highlight: false }
 
         Pressable {
             id: back
@@ -58,15 +58,15 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 x: 8
                 spacing: 6
-                Icon { anchors.verticalCenter: parent.verticalCenter; name: "actions/go-previous-symbolic"; size: 12 }
-                Text { text: "Back"; color: Theme.fgDim; font.family: Theme.fontFamily; font.pixelSize: 13 }
+                Icon { anchors.verticalCenter: parent.verticalCenter; name: "caret-left"; size: 12 }
+                Label { text: "Back"; color: Theme.fgDim; font.family: Theme.fontFamily; font.pixelSize: 13 }
             }
         }
 
         ListView {
             id: list
             x: 6
-            y: 6 + (win.stack.length > 0 ? 30 : 0)
+            y: 5 + (win.stack.length > 0 ? 30 : 0)
             width: parent.width - 12
             height: parent.height - y - 6
             clip: true
@@ -77,7 +77,7 @@ PanelWindow {
                 id: entry
                 required property var modelData
                 width: list.width
-                height: modelData.isSeparator ? 9 : 28
+                height: modelData.isSeparator ? 11 : 24
 
                 Rectangle {
                     visible: entry.modelData.isSeparator
@@ -99,7 +99,7 @@ PanelWindow {
                     }
                     Rectangle {
                         anchors.fill: parent
-                        radius: 8
+                        radius: 6
                         color: row.hovered && row.enabled ? Theme.primary : "transparent"
                         Behavior on color { ColorAnimation { duration: 80 } }
                     }
@@ -107,7 +107,7 @@ PanelWindow {
                         x: 8
                         width: 16
                         height: parent.height
-                        Text {
+                        Label {
                             anchors.centerIn: parent
                             visible: entry.modelData.buttonType !== 0 && entry.modelData.checkState === Qt.Checked
                             text: "✓"
@@ -122,7 +122,7 @@ PanelWindow {
                             sourceSize: Qt.size(32, 32)
                         }
                     }
-                    Text {
+                    Label {
                         x: 32
                         width: parent.width - 32 - 24
                         anchors.verticalCenter: parent.verticalCenter
@@ -137,7 +137,7 @@ PanelWindow {
                         anchors.right: parent.right
                         anchors.rightMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
-                        name: "actions/go-next-symbolic"
+                        name: "caret-right"
                         size: 12
                         color: row.hovered ? Theme.primaryFg : Theme.fgDim
                     }

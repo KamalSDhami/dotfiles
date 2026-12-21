@@ -5,11 +5,17 @@ import Quickshell.Hyprland
 import "../common"
 import "../services"
 
-// Top-right banners. Newest on top. Auto-dismiss pauses while hovered.
+// Top-right banners, newest on top. Auto-dismiss pauses while hovered.
+// While a panel is open on the right (Control Center, Notification Center, tray menu...) toasts are held
+// back, timers stopped, and they slide in once it closes, so they never cover an open panel.
 PanelWindow {
     id: win
     readonly property bool onThisScreen: !Hyprland.focusedMonitor || !screen || Hyprland.focusedMonitor.name === screen.name
-    visible: onThisScreen && (Notifs.toasts.count > 0 || lingering) && Ui.open !== "notifications"
+    readonly property bool hold: Ui.holdToasts
+    property real presence: hold ? 0 : 1
+    Behavior on presence { NumberAnimation { duration: hold ? 110 : 260; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+
+    visible: onThisScreen && (Notifs.toasts.count > 0 || lingering) && presence > 0.01
     color: "transparent"
     anchors { top: true; right: true }
     margins { top: Theme.barHeight + 6; right: 8 }
@@ -20,62 +26,137 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     // only the cards take input; the rest of this tall transparent window is click-through
-    mask: Region { x: 0; y: 0; width: win.width; height: Math.max(1, list.contentHeight + 12) }
+    mask: Region { x: 0; y: 0; width: win.width; height: Math.max(1, list.contentHeight + (more.visible ? 44 : 0) + 12) }
 
     property bool lingering: false
     Timer { id: linger; interval: 500; onTriggered: win.lingering = false }
     Connections { target: Notifs.toasts; function onCountChanged() { win.lingering = true; linger.restart() } }
 
-    ListView {
-        id: list
-        x: 8
-        y: 4
-        width: 360
-        height: parent.height - 8
-        interactive: false
-        spacing: 8
-        model: Notifs.toasts
+    readonly property int maxShown: 4
+    readonly property int hidden: {
+        void Notifs.toasts.count
+        const seen = {}
+        let n = 0
+        for (let i = 0; i < Notifs.toasts.count; i++) {
+            const o = Notifs.toasts.get(i)
+            const k = o.desktopEntry || o.appName || "unknown"
+            if (!seen[k]) { seen[k] = true; n++ }
+        }
+        return Math.max(0, n - maxShown)
+    }
 
-        add: Transition {
-            ParallelAnimation {
-                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
-                NumberAnimation { property: "x"; from: 90; duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
-                NumberAnimation { property: "scale"; from: 0.96; to: 1; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
-            }
-        }
-        remove: Transition {
-            ParallelAnimation {
-                NumberAnimation { property: "opacity"; to: 0; duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
-                NumberAnimation { property: "x"; to: 120; duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
-            }
-        }
-        displaced: Transition {
-            NumberAnimation { properties: "y"; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
-            NumberAnimation { properties: "opacity,scale"; to: 1; duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
-        }
+    Item {
+        anchors.fill: parent
+        opacity: win.presence
+        transform: Translate { x: 40 * (1 - win.presence) }
 
-        delegate: Item {
-            id: row
-            required property var model
+        ListView {
+            id: list
+            x: 8
+            y: 4
             width: 360
-            height: card.implicitHeight
+            height: parent.height - 8
+            interactive: false
+            spacing: 0
+            model: Notifs.toasts
 
-            readonly property real seconds: {
-                if (model.urgency === 2) return 0
-                const t = model.timeout
-                return t > 0 ? Math.min(t, 15) : 6
+            add: Transition {
+                ParallelAnimation {
+                    NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
+                    NumberAnimation { property: "x"; from: 90; duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
+                    NumberAnimation { property: "scale"; from: 0.95; to: 1; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
+                }
             }
-            Timer {
-                interval: Math.max(500, row.seconds * 1000)
-                running: row.seconds > 0 && !card.hovered
-                repeat: false
-                onTriggered: Notifs.hideToast(row.model.uid)
+            remove: Transition {
+                ParallelAnimation {
+                    NumberAnimation { property: "opacity"; to: 0; duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
+                    NumberAnimation { property: "x"; to: 120; duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
+                }
             }
-            NotificationCard {
-                id: card
-                n: row.model
-                onDismissed: Notifs.hideToast(row.model.uid)
+            displaced: Transition {
+                NumberAnimation { properties: "y"; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
+                NumberAnimation { properties: "opacity,scale"; to: 1; duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
             }
+
+            delegate: Item {
+                id: row
+                required property var model
+                required property int index
+
+                // same app: only the newest banner shows, older ones become the stack edge under it
+                readonly property string appKey: model.desktopEntry || model.appName || "unknown"
+                readonly property bool newestOfApp: {
+                    void Notifs.toasts.count
+                    for (let i = 0; i < index; i++) {
+                        const o = Notifs.toasts.get(i)
+                        if ((o.desktopEntry || o.appName || "unknown") === appKey) return false
+                    }
+                    return true
+                }
+                readonly property int stackSize: {
+                    void Notifs.toasts.count
+                    let c = 0
+                    for (let i = 0; i < Notifs.toasts.count; i++) {
+                        const o = Notifs.toasts.get(i)
+                        if ((o.desktopEntry || o.appName || "unknown") === appKey) c++
+                    }
+                    return c
+                }
+                readonly property int slot: {
+                    void Notifs.toasts.count
+                    let n = 0
+                    for (let i = 0; i < index; i++) {
+                        const o = Notifs.toasts.get(i)
+                        const k = o.desktopEntry || o.appName || "unknown"
+                        let first = true
+                        for (let j = 0; j < i; j++) { const q = Notifs.toasts.get(j); if ((q.desktopEntry || q.appName || "unknown") === k) { first = false; break } }
+                        if (first) n++
+                    }
+                    return n
+                }
+                visible: newestOfApp && slot < win.maxShown
+                width: 360
+                height: visible ? card.implicitHeight + 8 + (stackSize > 1 ? 8 : 0) : 0
+
+                readonly property real seconds: {
+                    if (model.urgency === 2) return 0
+                    const t = model.timeout
+                    return t > 0 ? Math.min(t, 15) : 6
+                }
+                Timer {
+                    interval: Math.max(500, row.seconds * 1000)
+                    running: row.seconds > 0 && !card.hovered && !win.hold
+                    repeat: false
+                    onTriggered: Notifs.hideToast(row.model.uid)
+                }
+                Rectangle {
+                    visible: row.stackSize > 1
+                    x: 10; y: card.implicitHeight - 12
+                    width: parent.width - 20; height: 20; radius: 18
+                    color: Theme.alpha(Theme.surfaceContainerHigh, 0.7)
+                    border.width: 1; border.color: Theme.hairline
+                }
+                NotificationCard {
+                    id: card
+                    n: row.model
+                    onDismissed: Notifs.hideToast(row.model.uid)
+                }
+            }
+        }
+
+        Rectangle {
+            id: more
+            visible: win.hidden > 0
+            x: (parent.width - width) / 2
+            y: list.y + list.contentHeight + 4
+            width: moreLabel.implicitWidth + 26
+            height: 28
+            radius: 14
+            color: Theme.glassHigh
+            border.width: 1
+            border.color: Theme.hairlineStrong
+            Label { id: moreLabel; anchors.centerIn: parent; text: win.hidden + " more notification" + (win.hidden > 1 ? "s" : ""); font.pixelSize: 12; font.weight: Font.Medium }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Ui.show("notifications") }
         }
     }
 }

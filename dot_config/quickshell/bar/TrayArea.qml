@@ -1,12 +1,14 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.SystemTray
 import "../common"
 import "../services"
 
+// Tray icons, desaturated so the bar stays monochrome like macOS menu extras.
 Row {
     id: root
-    spacing: 4
+    spacing: 2
     // nm-applet stays running (it is the Wi-Fi password agent) but its icon is hidden:
     // the bar has its own network item.
     property var hidden: ["nm-applet", "nm-tray"]
@@ -17,10 +19,10 @@ Row {
             id: slot
             required property var modelData
             visible: root.hidden.indexOf(String(modelData.id).toLowerCase()) < 0
-            width: visible ? 24 : 0
-            height: 22
+            width: visible ? 26 : 0
+            height: 20
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-            pressScale: 0.9
+            pressScale: 0.92
 
             function menu() {
                 if (modelData.hasMenu) Ui.openTray(modelData, slot.mapToItem(null, slot.width, 0).x)
@@ -32,16 +34,26 @@ Row {
                 anchors.fill: parent
                 radius: 6
                 color: slot.pressed ? Theme.pressFill : slot.hovered ? Theme.hoverFill : "transparent"
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: 110 } }
             }
             Image {
+                id: img
                 anchors.centerIn: parent
-                width: 16
-                height: 16
+                width: 15
+                height: 15
                 source: slot.modelData.icon
-                sourceSize: Qt.size(32, 32)
+                sourceSize: Qt.size(30, 30)
                 smooth: true
                 asynchronous: true
+                visible: false
+            }
+            MultiEffect {
+                anchors.fill: img
+                source: img
+                saturation: -1
+                brightness: 0.15
+                contrast: 0.1
+                opacity: slot.hovered ? 1 : 0.85
             }
         }
     }

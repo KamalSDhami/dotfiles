@@ -1,6 +1,12 @@
 singleton Ui Ui.qml
 singleton Audio Audio.qml
 singleton Brightness Brightness.qml
+singleton Sys Sys.qml
 singleton Notifs Notifs.qml
 singleton Wallpapers Wallpapers.qml
-singleton Sys Sys.qml
+singleton Win Win.qml
+singleton Power Power.qml
+singleton Menus Menus.qml
+singleton Wifi Wifi.qml
+singleton Sound Sound.qml
+singleton BtPair BtPair.qml

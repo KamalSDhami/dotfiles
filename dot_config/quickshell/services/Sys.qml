@@ -27,15 +27,14 @@ Singleton {
     readonly property bool wiredUp: wiredDevice ? wiredDevice.connected : false
     readonly property bool hasWifi: wifiDevice !== null
 
-    readonly property string netIcon: {
+    readonly property string netGlyph: {
         if (wifiOn && activeNetwork) {
             const s = activeNetwork.signalStrength
-            const q = s > 0.8 ? "excellent" : s > 0.55 ? "good" : s > 0.3 ? "ok" : s > 0.1 ? "weak" : "none"
-            return "status/network-wireless-signal-" + q + "-symbolic"
+            return s > 0.66 ? "wifi-high" : s > 0.33 ? "wifi-medium" : s > 0.1 ? "wifi-low" : "wifi-none"
         }
-        if (wiredUp) return "status/network-wired-symbolic"
-        if (!wifiOn) return "status/network-wireless-disabled-symbolic"
-        return "status/network-wireless-offline-symbolic"
+        if (wiredUp) return "plugs-connected"
+        if (!wifiOn) return "wifi-slash"
+        return "wifi-x"
     }
     readonly property string netLabel: {
         if (wifiOn && activeNetwork) return activeNetwork.name
@@ -53,8 +52,7 @@ Singleton {
         if (btAdapter) for (const d of btAdapter.devices.values) if (d.connected) out.push(d)
         return out
     }
-    readonly property string btIcon: !btOn ? "status/bluetooth-disabled-symbolic"
-        : btConnected.length > 0 ? "status/bluetooth-active-symbolic" : "devices/bluetooth-symbolic"
+    readonly property string btGlyph: !btOn ? "bluetooth-slash" : btConnected.length > 0 ? "bluetooth-connected" : "bluetooth"
     readonly property string btLabel: !btOn ? "Off"
         : btConnected.length === 0 ? "On"
         : btConnected.length === 1 ? (btConnected[0].name || btConnected[0].deviceName) : btConnected.length + " Devices"
@@ -66,10 +64,10 @@ Singleton {
     readonly property real batteryPercent: battery ? (battery.percentage <= 1.0 ? battery.percentage * 100 : battery.percentage) : 0
     readonly property bool charging: battery ? battery.state === UPowerDeviceState.Charging : false
     readonly property bool full: battery ? battery.state === UPowerDeviceState.FullyCharged : false
-    readonly property string batteryIcon: {
-        const lvl = Math.max(0, Math.min(100, Math.round(batteryPercent / 10) * 10))
-        if (full) return "status/battery-level-100-charged-symbolic"
-        return "status/battery-level-" + lvl + (charging ? "-charging" : "") + "-symbolic"
+    readonly property string batteryGlyph: {
+        if (charging) return "battery-charging"
+        const p = batteryPercent
+        return p > 85 ? "battery-full" : p > 60 ? "battery-high" : p > 35 ? "battery-medium" : p > 12 ? "battery-low" : "battery-empty"
     }
     readonly property string batteryLabel: {
         if (!hasBattery) return ""

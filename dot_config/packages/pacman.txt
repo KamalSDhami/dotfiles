@@ -36,7 +36,7 @@ adwaita-fonts               # "Adwaita Sans", the shell font (Inter-like)
 qt6-5compat                 # Qt5Compat.GraphicalEffects, recolours the icons
 qt6-svg                     # SVG icon loading in quickshell
 upower                      # battery info for the bar (D-Bus activated)
-inter-font                  # Inter typeface: lock screen clock/labels (hyprlock) and SDDM login screen
+inter-font                  # Inter typeface: quickshell UI font (ASSE-9), lock screen (hyprlock), SDDM login screen
 ttf-nerd-fonts-symbols      # "Symbols Nerd Font" icon glyphs: lock screen status row (hyprlock) and SDDM login screen
 wtype                       # type keys into a Wayland compositor: lock screen failed-password tests
 # System theming v2 (ASSE-8): Qt via hyprqt6engine (AUR), GTK via adw-gtk3 + matugen gtk.css, Inter, MacTahoe icons/cursors (AUR)

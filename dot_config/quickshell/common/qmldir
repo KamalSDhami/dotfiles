@@ -1,5 +1,9 @@
 singleton Theme Theme.qml
 Icon Icon.qml
+Label Label.qml
 Pressable Pressable.qml
 PillSlider PillSlider.qml
 Glass Glass.qml
+Card Card.qml
+Switch Switch.qml
+Spinner Spinner.qml

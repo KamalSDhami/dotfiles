@@ -23,6 +23,38 @@ Singleton {
 
     function isLive(uid) { return live[uid] !== undefined }
 
+    // ---- grouping by app, newest group first (Notification Center) ----
+    property var groups: []
+    property var expanded: ({})
+    function groupKey(e) { return e.desktopEntry || e.appName || "unknown" }
+    function regroup() {
+        const byKey = {}
+        const order = []
+        for (let i = 0; i < historyModel.count; i++) {
+            const e = historyModel.get(i)
+            const k = groupKey(e)
+            if (!byKey[k]) { byKey[k] = { key: k, app: e.appName || k, icon: e.appIcon, desktopEntry: e.desktopEntry, items: [] }; order.push(k) }
+            byKey[k].items.push(JSON.parse(JSON.stringify(e)))
+        }
+        groups = order.map(k => byKey[k])
+    }
+    function toggleExpanded(key) {
+        const o = Object.assign({}, expanded)
+        o[key] = !o[key]
+        expanded = o
+    }
+    function clearGroup(key) {
+        const uids = []
+        for (let i = 0; i < historyModel.count; i++) if (groupKey(historyModel.get(i)) === key) uids.push(historyModel.get(i).uid)
+        for (const u of uids) { hideToast(u); forget(u, false) }
+    }
+    Connections {
+        target: historyModel
+        function onCountChanged() { regroupSoon.restart() }
+        function onDataChanged() { regroupSoon.restart() }
+    }
+    Timer { id: regroupSoon; interval: 16; onTriggered: root.regroup() }
+
     function snapshot(n, uid, time) {
         const acts = []
         for (let i = 0; i < n.actions.length; i++) {

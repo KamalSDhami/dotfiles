@@ -2,9 +2,10 @@ import QtQuick
 import Quickshell.Hyprland
 import "../common"
 
+// Subtle workspace dots: the focused one stretches into a pill.
 Row {
     id: root
-    spacing: 3
+    spacing: 0
 
     readonly property int focusedId: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
     readonly property var ids: {
@@ -17,30 +18,24 @@ Row {
     Repeater {
         model: root.ids
         delegate: Pressable {
-            id: chip
+            id: dot
             required property int modelData
             readonly property bool focused: modelData === root.focusedId
-            width: focused ? 28 : 22
+            width: (focused ? 16 : 6) + 10
             height: 20
-            pressScale: 0.92
+            pressScale: 0.9
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-            Behavior on width { SpringAnimation { spring: 4.5; damping: 0.5; epsilon: 0.25 } }
+            Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
             onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + modelData + " })")
 
             Rectangle {
-                anchors.fill: parent
-                radius: height / 2
-                color: chip.focused ? Theme.primary : chip.hovered ? Theme.hoverFill : "transparent"
-                Behavior on color { ColorAnimation { duration: 180 } }
-            }
-            Text {
                 anchors.centerIn: parent
-                text: chip.modelData
-                color: chip.focused ? Theme.primaryFg : Theme.fgDim
-                font.family: Theme.fontFamily
-                font.pixelSize: 12
-                font.weight: chip.focused ? Font.DemiBold : Font.Medium
-                Behavior on color { ColorAnimation { duration: 180 } }
+                width: dot.focused ? 16 : 6
+                height: 6
+                radius: 3
+                color: dot.focused ? Theme.alpha(Theme.fg, 0.9) : Theme.alpha(Theme.fg, dot.hovered ? 0.6 : 0.32)
+                Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
+                Behavior on color { ColorAnimation { duration: 140 } }
             }
         }
     }

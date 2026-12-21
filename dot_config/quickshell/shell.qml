@@ -15,9 +15,12 @@ ShellRoot {
             Bar { screen: modelData }
             ControlCenter { screen: modelData }
             NotificationCenter { screen: modelData }
+            MenuPopover { screen: modelData }
             TrayMenu { screen: modelData }
             Toasts { screen: modelData }
             WallpaperPicker { screen: modelData }
+            PowerMenu { screen: modelData }
+            AboutPanel { screen: modelData }
         }
     }
 
@@ -26,6 +29,24 @@ ShellRoot {
         function toggle(): void { Ui.toggle("control") }
         function open(): void { Ui.show("control") }
         function close(): void { Ui.close() }
+        function page(name: string): void { Ui.ccPage = name; Ui.open = "control" }
+    }
+    IpcHandler {
+        target: "power"
+        function toggle(): void { if (Ui.open === "power") Ui.close(); else Power.openMenu() }
+        function open(): void { Power.openMenu() }
+        function close(): void { Ui.close() }
+        function dry(on: bool): void { Power.dryRun = on }
+        function confirm(id: string): void { Power.request(id) }
+    }
+    IpcHandler {
+        target: "menu"
+        function open(id: string): void { Ui.toggleMenu(id, id === "logo" ? 6 : id === "app" ? 40 : 160) }
+        function close(): void { Ui.close() }
+    }
+    IpcHandler {
+        target: "about"
+        function toggle(): void { Ui.toggle("about") }
     }
     IpcHandler {
         target: "notifications"

@@ -4,3 +4,5 @@ TrayArea TrayArea.qml
 StatusCluster StatusCluster.qml
 ClockButton ClockButton.qml
 BarButton BarButton.qml
+MenuTitle MenuTitle.qml
+StatusGlyph StatusGlyph.qml
