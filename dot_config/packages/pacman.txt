@@ -49,3 +49,4 @@ breeze                      # Breeze Qt style, used by Dolphin and Qt6 apps (kep
 kded                        # KDE daemon, used by KIO (kept after plasma removal)
 kde-cli-tools               # kioclient, kde-open (kept after plasma removal)
 kio-fuse                    # open remote files from Dolphin (kept after plasma removal)
+satty                       # screenshot annotation editor, "Edit" action of ~/.local/bin/screenshot

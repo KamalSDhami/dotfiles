@@ -35,7 +35,14 @@
 --   SUPER + SHIFT + 1..0    move window to workspace 1..10
 --   SUPER + scroll          next/previous workspace
 --   SUPER + S               toggle scratchpad
---   SUPER + SHIFT + S       move window to scratchpad
+--   SUPER + ALT + S         move window to scratchpad
+--
+-- SCREENSHOTS (saved to ~/Pictures/Screenshots + copied to clipboard)
+--   SUPER + SHIFT + S       area (drag to select, Esc cancels)
+--   Print                   area
+--   SHIFT + Print           full screen
+--   CTRL + Print            active window
+--   Notification has Edit (satty) and Open folder buttons.
 --
 -- MEDIA KEYS (work on lock screen too)
 --   Volume up/down/mute     wpctl
@@ -107,7 +114,13 @@ for i = 1, 10 do
 end
 
 bind(mod .. " + S",         hl.dsp.workspace.toggle_special("magic"),            "Scratchpad: toggle")
-bind(mod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }), "Scratchpad: move window")
+bind(mod .. " + ALT + S",   hl.dsp.window.move({ workspace = "special:magic" }), "Scratchpad: move window")
+
+---- Screenshots ----
+bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd(v.bin .. "/screenshot area"),   "Screenshot: area")
+bind("Print",               hl.dsp.exec_cmd(v.bin .. "/screenshot area"),   "Screenshot: area")
+bind("SHIFT + Print",       hl.dsp.exec_cmd(v.bin .. "/screenshot full"),   "Screenshot: full screen")
+bind("CTRL + Print",        hl.dsp.exec_cmd(v.bin .. "/screenshot window"), "Screenshot: active window")
 
 bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }), "Workspace: next")
 bind(mod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }), "Workspace: previous")

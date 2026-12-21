@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# screenshot full|area|window  (SCREENSHOT_GEOM="x,y wxh" skips slurp for tests)
+set -u
+mode="${1:-full}"
+dir="$HOME/Pictures/Screenshots"
+mkdir -p "$dir"
+file="$dir/Screenshot $(date '+%Y-%m-%d at %H.%M.%S').png"
+
+case "$mode" in
+  full) grim "$file" ;;
+  area)
+    geom="${SCREENSHOT_GEOM:-$(slurp -d)}" || exit 0
+    [ -n "$geom" ] || exit 0
+    grim -g "$geom" "$file" ;;
+  window)
+    geom="${SCREENSHOT_GEOM:-$(hyprctl activewindow -j | python3 -c '
+import json,sys
+w=json.load(sys.stdin)
+if w.get("address"): print("%d,%d %dx%d"%(w["at"][0],w["at"][1],w["size"][0],w["size"][1]))')}"
+    [ -n "$geom" ] || exit 0
+    grim -g "$geom" "$file" ;;
+  *) echo "usage: screenshot full|area|window" >&2; exit 2 ;;
+esac
+[ -s "$file" ] || exit 1
+
+wl-copy --type image/png < "$file"
+
+action=$(notify-send -a Screenshot -i "$file" -h "string:image-path:$file" \
+  -A edit=Edit -A folder="Open folder" -w \
+  "Screenshot saved" "${file##*/}" 2>/dev/null)
+case "$action" in
+  edit) setsid -f satty --filename "$file" --output-filename "$file" --copy-command wl-copy >/dev/null 2>&1 ;;
+  folder) setsid -f xdg-open "$dir" >/dev/null 2>&1 ;;
+esac
