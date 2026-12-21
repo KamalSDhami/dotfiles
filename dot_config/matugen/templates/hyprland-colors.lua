@@ -3,14 +3,15 @@
 hl.config({
     general = {
         col = {
-            active_border   = { colors = {"rgba({{colors.primary.default.hex_stripped}}ee)", "rgba({{colors.tertiary.default.hex_stripped}}ee)"}, angle = 45 },
-            inactive_border = "rgba({{colors.outline_variant.default.hex_stripped}}aa)",
+            active_border   = "rgba({{colors.primary.default.hex_stripped}}66)",
+            inactive_border = "rgba({{colors.outline_variant.default.hex_stripped}}22)",
         },
     },
 
     decoration = {
         shadow = {
-            color = "rgba({{colors.shadow.default.hex_stripped}}ee)",
+            color          = "rgba({{colors.shadow.default.hex_stripped}}55)",
+            color_inactive = "rgba({{colors.shadow.default.hex_stripped}}22)",
         },
     },
 })
