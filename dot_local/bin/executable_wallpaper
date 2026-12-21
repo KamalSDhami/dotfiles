@@ -1,23 +1,28 @@
 #!/usr/bin/env bash
 # wallpaper: set wallpaper with awww, then regenerate colors with matugen.
-# matugen config (~/.config/matugen/config.toml) writes Hyprland, kitty and Vicinae
-# colors and reloads each app.
+# matugen config (~/.config/matugen/config.toml) writes Hyprland, kitty, Vicinae and
+# quickshell colors and reloads each app. Images live in ~/Pictures/Wallpapers.
+# Subfolders there are moods (dark/, light/, minimal/, anime/ ...). Root images work too.
 #
-#   wallpaper set <file>   set this image
-#   wallpaper random       set a random image from the wallpaper folder
-#   wallpaper pick         choose from the folder in a Vicinae list
-#   wallpaper restore      re-apply the last wallpaper (used at login)
-#   wallpaper current      print the last wallpaper path
+#   wallpaper set <file>        set this image
+#   wallpaper random [mood]     random image, from one mood folder if given ("root" = loose files)
+#   wallpaper pick              open the quickshell picker (thumbnail grid)
+#   wallpaper restore           re-apply the last wallpaper (used at login)
+#   wallpaper current           print the last wallpaper path
+#   wallpaper moods             list mood folders
+#   wallpaper list [mood]       list image paths
+#   wallpaper index             thumbnails + list for the picker (generates missing thumbs)
 
 set -euo pipefail
 
 WALL_DIR="${WALLPAPER_DIR:-$HOME/Pictures/Wallpapers}"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
 STATE_FILE="$STATE_DIR/wallpaper"
+THUMB_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper-thumbs"
 MATUGEN_CONFIG="$HOME/.config/matugen/config.toml"
 
 usage() {
-    sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+    awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"
     exit "${1:-0}"
 }
 
@@ -25,9 +30,29 @@ notify() {
     command -v notify-send >/dev/null && notify-send -a wallpaper "$@" || true
 }
 
+# All images, optionally one mood. mood "root"/"unsorted" = files directly in WALL_DIR.
 list_images() {
+    local mood=${1:-}
     [ -d "$WALL_DIR" ] || return 0
-    find "$WALL_DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' \) | sort
+    local args=()
+    case "$mood" in
+        "")              args=("$WALL_DIR") ;;
+        root|unsorted)   args=("$WALL_DIR" -maxdepth 1) ;;
+        *)
+            [ -d "$WALL_DIR/$mood" ] || { echo "wallpaper: no mood folder '$mood'. Moods: $(moods | tr '\n' ' ')" >&2; return 1; }
+            args=("$WALL_DIR/$mood") ;;
+    esac
+    find -L "${args[@]}" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' \) | sort
+}
+
+moods() {
+    [ -d "$WALL_DIR" ] || return 0
+    find "$WALL_DIR" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%f\n' | sort
+}
+
+mood_of() {
+    local rel=${1#"$WALL_DIR"/}
+    case "$rel" in */*) printf '%s' "${rel%%/*}" ;; *) printf '' ;; esac
 }
 
 wait_for_daemon() {
@@ -68,9 +93,47 @@ current() {
 }
 
 random_file() {
-    local cur
+    local cur pool
     cur=$(current)
-    list_images | grep -vxF -- "$cur" | shuf -n 1 || list_images | shuf -n 1 || true
+    pool=$(list_images "${1:-}") || return 1
+    printf '%s\n' "$pool" | grep -vxF -- "$cur" | grep . | shuf -n 1 || printf '%s\n' "$pool" | grep . | shuf -n 1 || true
+}
+
+# ---- thumbnails: ffmpeg, 480x270 jpg, keyed by path+mtime+size, cached in THUMB_DIR ----
+thumb_path() {
+    local key
+    key=$(stat -L -c '%n|%Y|%s' -- "$1" | sha1sum | cut -c1-20)
+    printf '%s/%s.jpg' "$THUMB_DIR" "$key"
+}
+
+make_thumb() {
+    local out tmp
+    out=$(thumb_path "$1")
+    [ -s "$out" ] && return 0
+    tmp="$out.tmp.$$"
+    ffmpeg -nostdin -v error -y -i "$1" \
+        -vf "scale=480:270:force_original_aspect_ratio=increase,crop=480:270" \
+        -frames:v 1 -update 1 -c:v mjpeg -q:v 4 -f image2 "$tmp" && mv -f "$tmp" "$out" || rm -f "$tmp"
+}
+
+index() {
+    local files f expected
+    mkdir -p "$THUMB_DIR"
+    mapfile -t files < <(list_images)
+    if [ "${#files[@]}" -gt 0 ]; then
+        export THUMB_DIR
+        export -f thumb_path make_thumb
+        printf '%s\0' "${files[@]}" | xargs -0 -r -n1 -P4 bash -c 'make_thumb "$1"' _
+    fi
+    moods | sed 's/^/M\t/'
+    expected=$(mktemp)
+    for f in "${files[@]}"; do
+        printf 'W\t%s\t%s\t%s\n' "$(mood_of "$f")" "$f" "$(thumb_path "$f")"
+        thumb_path "$f" >> "$expected"; echo >> "$expected"
+    done
+    # drop thumbnails of images that no longer exist
+    find "$THUMB_DIR" -maxdepth 1 -type f -name '*.jpg' | grep -vxFf "$expected" | xargs -r rm -f --
+    rm -f "$expected"
 }
 
 cmd=${1:-}
@@ -80,11 +143,14 @@ case "$cmd" in
         apply "$2"
         ;;
     random)
-        file=$(random_file)
-        [ -n "$file" ] || { echo "wallpaper: no images in $WALL_DIR" >&2; exit 1; }
+        file=$(random_file "${2:-}") || exit 1
+        [ -n "$file" ] || { echo "wallpaper: no images${2:+ in mood '$2'} under $WALL_DIR" >&2; exit 1; }
         apply "$file"
         ;;
     pick)
+        if qs ipc call wallpaper open >/dev/null 2>&1; then
+            exit 0
+        fi
         choice=$(list_images | sed "s|^$WALL_DIR/||" | vicinae dmenu -p "Wallpaper") || exit 0
         [ -n "$choice" ] || exit 0
         apply "$WALL_DIR/$choice"
@@ -102,6 +168,15 @@ case "$cmd" in
         ;;
     current)
         current
+        ;;
+    moods)
+        moods
+        ;;
+    list)
+        list_images "${2:-}"
+        ;;
+    index)
+        index
         ;;
     -h|--help|help)
         usage 0

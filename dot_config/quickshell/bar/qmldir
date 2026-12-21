@@ -1,0 +1,6 @@
+Bar Bar.qml
+Workspaces Workspaces.qml
+TrayArea TrayArea.qml
+StatusCluster StatusCluster.qml
+ClockButton ClockButton.qml
+BarButton BarButton.qml

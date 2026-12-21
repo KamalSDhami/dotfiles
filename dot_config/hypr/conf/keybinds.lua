@@ -5,9 +5,17 @@
 --   SUPER + E               file manager (dolphin)
 --   SUPER + Space           launcher (Vicinae)
 --   SUPER + V               clipboard history (Vicinae)
---   SUPER + W               pick wallpaper (Vicinae list)
+--   SUPER + W               wallpaper picker (thumbnail grid, quickshell)
 --   SUPER + SHIFT + W       random wallpaper
 --   SUPER + SHIFT + E       power menu (logout / reboot / shutdown)
+--
+-- SHELL (quickshell)
+--   SUPER + N               Notification Center (history, clear all)
+--   SUPER + SHIFT + N       toggle Do Not Disturb
+--   SUPER + C               Control Center (wifi, bluetooth, volume, brightness, media)
+--   Click the clock for the Notification Center, the status icons for the Control Center.
+--   In the wallpaper picker (SUPER + W):
+--     arrows move, Enter apply, Tab / SHIFT+Tab switch mood, R random, Escape close
 --
 -- WINDOWS
 --   SUPER + Q               close window
@@ -52,9 +60,14 @@ bind(mod .. " + Return",      hl.dsp.exec_cmd(v.terminal),                 "Apps
 bind(mod .. " + E",           hl.dsp.exec_cmd(v.fileManager),              "Apps: file manager")
 bind(mod .. " + Space",       hl.dsp.exec_cmd(v.menu),                     "Apps: launcher")
 bind(mod .. " + V",           hl.dsp.exec_cmd(v.clipboard),                "Apps: clipboard history")
-bind(mod .. " + W",           hl.dsp.exec_cmd(v.bin .. "/wallpaper pick"),   "Tools: pick wallpaper")
+bind(mod .. " + W",           hl.dsp.exec_cmd(v.bin .. "/wallpaper pick"),   "Tools: wallpaper picker")
 bind(mod .. " + SHIFT + W",   hl.dsp.exec_cmd(v.bin .. "/wallpaper random"), "Tools: random wallpaper")
 bind(mod .. " + SHIFT + E",   hl.dsp.exec_cmd(v.bin .. "/powermenu"),        "Tools: power menu")
+
+---- Shell (quickshell IPC) ----
+bind(mod .. " + N",           hl.dsp.exec_cmd("qs ipc call notifications toggle"), "Shell: Notification Center")
+bind(mod .. " + SHIFT + N",   hl.dsp.exec_cmd("qs ipc call notifications dnd"),    "Shell: toggle Do Not Disturb")
+bind(mod .. " + C",           hl.dsp.exec_cmd("qs ipc call control toggle"),       "Shell: Control Center")
 
 ---- Windows ----
 bind(mod .. " + Q",         hl.dsp.window.close(),                          "Window: close")
