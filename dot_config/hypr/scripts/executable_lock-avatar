@@ -1,0 +1,16 @@
+#!/bin/sh
+# Prints the avatar path for hyprlock: ~/.face if present, else a generated monogram.
+[ -f "$HOME/.face" ] && { echo "$HOME/.face"; exit 0; }
+out="$HOME/.cache/hyprlock-monogram.png"
+if [ ! -f "$out" ]; then
+    mkdir -p "$HOME/.cache"
+    initial=$(printf '%s' "${USER:-K}" | cut -c1 | tr '[:lower:]' '[:upper:]')
+    rsvg-convert -w 160 -h 160 -o "$out" <<SVG
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8e8e98"/><stop offset="1" stop-color="#4a4a54"/></linearGradient></defs>
+<rect width="160" height="160" fill="url(#g)"/>
+<text x="80" y="108" font-family="Inter, Adwaita Sans, sans-serif" font-weight="600" font-size="84" fill="#ffffff" fill-opacity="0.92" text-anchor="middle">$initial</text>
+</svg>
+SVG
+fi
+echo "$out"

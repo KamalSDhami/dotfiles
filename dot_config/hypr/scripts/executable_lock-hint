@@ -1,0 +1,7 @@
+#!/bin/sh
+# Hint line under the password field. $1 = failed attempts so far.
+if [ "${1:-0}" -gt 0 ] 2>/dev/null; then
+    printf '<span foreground="#ff8a80">Incorrect password. Try again.</span>'
+else
+    printf 'Your password is required to unlock'
+fi
