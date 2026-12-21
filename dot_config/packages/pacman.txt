@@ -26,6 +26,10 @@ fastfetch                   # system info
 # Dotfiles
 chezmoi                     # dotfile manager, repo KamalSDhami/dotfiles
 github-cli                  # gh, GitHub login and repo creation
+# Lock screen, idle, Qt theming
+hyprlock                    # lock screen, config ~/.config/hypr/hyprlock.conf
+hypridle                    # idle daemon: dim, lock, screen off, suspend
+papirus-icon-theme          # icon theme (Papirus-Dark)
 # Quickshell shell (bar, notifications, picker). Most were already installed as dependencies of other packages.
 ffmpeg                      # wallpaper thumbnails: `wallpaper index` makes 480x270 jpgs in ~/.cache/wallpaper-thumbs
 adwaita-icon-theme          # symbolic icons drawn by the quickshell bar and panels
@@ -33,3 +37,4 @@ adwaita-fonts               # "Adwaita Sans", the shell font (Inter-like)
 qt6-5compat                 # Qt5Compat.GraphicalEffects, recolours the icons
 qt6-svg                     # SVG icon loading in quickshell
 upower                      # battery info for the bar (D-Bus activated)
+plasma-integration          # Qt platform theme "kde": makes Dolphin and Qt6 apps follow ~/.config/kdeglobals (matugen). Pulls plasma-workspace + deps

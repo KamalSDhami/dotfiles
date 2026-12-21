@@ -21,3 +21,16 @@ post_hook = "vicinae theme set matugen || true"
 [templates.quickshell]
 input_path = "~/.config/matugen/templates/quickshell-colors.json"
 output_path = "~/.config/quickshell/colors.json"
+
+[templates.hyprlock]
+input_path = "~/.config/matugen/templates/hyprlock-colors.conf"
+output_path = "~/.config/hypr/generated/hyprlock-colors.conf"
+
+[templates.kdeglobals]
+input_path = "~/.config/matugen/templates/kdeglobals"
+output_path = "~/.config/kdeglobals"
+post_hook = "dbus-send --session --type=signal /KGlobalSettings org.kde.KGlobalSettings.notifyChange int32:0 int32:0 || true"
+
+[templates.kdecolors]
+input_path = "~/.config/matugen/templates/kdeglobals"
+output_path = "~/.local/share/color-schemes/Matugen.colors"

@@ -8,6 +8,7 @@
 --   SUPER + W               wallpaper picker (thumbnail grid, quickshell)
 --   SUPER + SHIFT + W       random wallpaper
 --   SUPER + SHIFT + E       power menu (logout / reboot / shutdown)
+--   SUPER + L               lock screen
 --
 -- SHELL (quickshell)
 --   SUPER + N               Notification Center (history, clear all)
@@ -62,6 +63,7 @@ bind(mod .. " + Space",       hl.dsp.exec_cmd(v.menu),                     "Apps
 bind(mod .. " + V",           hl.dsp.exec_cmd(v.clipboard),                "Apps: clipboard history")
 bind(mod .. " + W",           hl.dsp.exec_cmd(v.bin .. "/wallpaper pick"),   "Tools: wallpaper picker")
 bind(mod .. " + SHIFT + W",   hl.dsp.exec_cmd(v.bin .. "/wallpaper random"), "Tools: random wallpaper")
+bind(mod .. " + L",           hl.dsp.exec_cmd("pidof hyprlock || hyprlock"),       "Tools: lock screen")
 bind(mod .. " + SHIFT + E",   hl.dsp.exec_cmd(v.bin .. "/powermenu"),        "Tools: power menu")
 
 ---- Shell (quickshell IPC) ----
