@@ -20,3 +20,6 @@ LICENSE
 
 # wallpapers are never committed
 Pictures
+
+# system files: installed by script, not applied to $HOME
+system

@@ -12,6 +12,7 @@
 #   wallpaper moods             list mood folders
 #   wallpaper list [mood]       list image paths
 #   wallpaper index             thumbnails + list for the picker (generates missing thumbs)
+#   wallpaper sddm              copy the current wallpaper to the SDDM login screen
 
 set -euo pipefail
 
@@ -20,6 +21,7 @@ STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
 STATE_FILE="$STATE_DIR/wallpaper"
 THUMB_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper-thumbs"
 MATUGEN_CONFIG="$HOME/.config/matugen/config.toml"
+SDDM_DIR=/var/lib/sddm-wallpaper
 
 usage() {
     awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"
@@ -65,6 +67,20 @@ wait_for_daemon() {
     return 1
 }
 
+# Login screen: SDDM runs as its own user and cannot read $HOME. Copy a downscaled jpg into
+# SDDM_DIR (created once by system/sddm/install.sh, owned by the user, world-readable files).
+sddm_sync() {
+    local src=${1:-$(current)} tmp
+    [ -d "$SDDM_DIR" ] && [ -w "$SDDM_DIR" ] && [ -f "$src" ] || return 0
+    tmp=$(mktemp "$SDDM_DIR/.current.XXXXXX") || return 0
+    if ffmpeg -nostdin -v error -y -i "$src" -vf "scale='min(1920,iw)':-2" \
+        -frames:v 1 -update 1 -pix_fmt yuvj420p -c:v mjpeg -q:v 3 -f image2 "$tmp"; then
+        chmod 644 "$tmp" && mv -f "$tmp" "$SDDM_DIR/current.jpg"
+    else
+        rm -f "$tmp"
+    fi
+}
+
 apply() {
     local file transition
     file=$(realpath -- "$1")
@@ -85,7 +101,12 @@ apply() {
     mkdir -p "$STATE_DIR"
     printf '%s\n' "$file" > "$STATE_FILE"
 
+    if [ "$transition" != none ] || [ ! -f "$SDDM_DIR/current.jpg" ]; then
+        sddm_sync "$file" >/dev/null 2>&1 &
+    fi
+
     matugen --config "$MATUGEN_CONFIG" --mode dark image --source-color-index 0 "$file" >/dev/null
+    "$HOME/.local/bin/theme-reload" >/dev/null 2>&1 || true
 }
 
 current() {
@@ -177,6 +198,11 @@ case "$cmd" in
         ;;
     index)
         index
+        ;;
+    sddm)
+        [ -w "$SDDM_DIR" ] || { echo "wallpaper: $SDDM_DIR missing or not writable. Run system/sddm/install.sh once" >&2; exit 1; }
+        sddm_sync
+        ls -l "$SDDM_DIR/current.jpg"
         ;;
     -h|--help|help)
         usage 0
