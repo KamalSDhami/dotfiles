@@ -1,0 +1,29 @@
+# Repo packages for this desktop, on top of the bare Arch base install.
+# Install: sed "s/#.*//" ~/.config/packages/pacman.txt | sudo pacman -S --needed -
+# Hyprland session (came from the installer's Hyprland profile)
+hyprland                    # compositor, Lua config
+uwsm                        # systemd session manager, SDDM starts "uwsm start hyprland.desktop"
+sddm                        # login manager
+xdg-desktop-portal-hyprland # screen sharing and portals
+qt5-wayland                 # Qt5 apps on Wayland
+qt6-wayland                 # Qt6 apps on Wayland
+kitty                       # terminal
+dolphin                     # file manager
+dunst                       # notifications
+grim                        # screenshots
+slurp                       # screenshot region picker
+# Session services and theming
+hyprpolkitagent             # polkit auth agent, systemd user unit (enabled)
+network-manager-applet      # nm-applet tray icon, started by uwsm via XDG autostart
+awww                        # wallpaper daemon
+matugen                     # wallpaper color generator
+# Media and brightness keys
+brightnessctl               # brightness keys
+playerctl                   # media keys (play, pause, next, previous)
+# Tools
+git                         # version control
+xdg-user-dirs               # ~/Pictures, ~/Downloads and friends
+fastfetch                   # system info
+# Dotfiles
+chezmoi                     # dotfile manager, repo KamalSDhami/dotfiles
+github-cli                  # gh, GitHub login and repo creation

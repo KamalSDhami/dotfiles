@@ -1,0 +1,112 @@
+-- KEYBIND CHEAT SHEET (SUPER = Windows key)
+--
+-- APPS
+--   SUPER + Return          terminal (kitty)
+--   SUPER + E               file manager (dolphin)
+--   SUPER + Space           launcher (Vicinae)
+--   SUPER + V               clipboard history (Vicinae)
+--   SUPER + W               pick wallpaper (Vicinae list)
+--   SUPER + SHIFT + W       random wallpaper
+--   SUPER + SHIFT + E       power menu (logout / reboot / shutdown)
+--
+-- WINDOWS
+--   SUPER + Q               close window
+--   SUPER + F               fullscreen
+--   SUPER + SHIFT + F       toggle floating
+--   SUPER + P               pseudo-tile
+--   SUPER + J               toggle split direction
+--   SUPER + arrows          focus left/right/up/down
+--   SUPER + SHIFT + arrows  move window left/right/up/down
+--   SUPER + CTRL + arrows   resize window
+--   SUPER + LMB drag        move window
+--   SUPER + RMB drag        resize window
+--
+-- WORKSPACES
+--   SUPER + 1..0            go to workspace 1..10
+--   SUPER + SHIFT + 1..0    move window to workspace 1..10
+--   SUPER + scroll          next/previous workspace
+--   SUPER + S               toggle scratchpad
+--   SUPER + SHIFT + S       move window to scratchpad
+--
+-- MEDIA KEYS (work on lock screen too)
+--   Volume up/down/mute     wpctl
+--   Mic mute                wpctl
+--   Brightness up/down      brightnessctl
+--   Play/pause/next/prev    playerctl
+--
+-- Changed from the old stock layout: Q was terminal (now close), C was close,
+-- M was instant exit (removed, use the power menu), R was launcher (now Space),
+-- SHIFT+V was float (now SHIFT+F).
+
+local v = require("conf.vars")
+local mod = v.mainMod
+
+local function bind(keys, dispatcher, desc, opts)
+    opts = opts or {}
+    opts.description = desc
+    return hl.bind(keys, dispatcher, opts)
+end
+
+---- Apps ----
+bind(mod .. " + Return",      hl.dsp.exec_cmd(v.terminal),                 "Apps: terminal")
+bind(mod .. " + E",           hl.dsp.exec_cmd(v.fileManager),              "Apps: file manager")
+bind(mod .. " + Space",       hl.dsp.exec_cmd(v.menu),                     "Apps: launcher")
+bind(mod .. " + V",           hl.dsp.exec_cmd(v.clipboard),                "Apps: clipboard history")
+bind(mod .. " + W",           hl.dsp.exec_cmd(v.bin .. "/wallpaper pick"),   "Tools: pick wallpaper")
+bind(mod .. " + SHIFT + W",   hl.dsp.exec_cmd(v.bin .. "/wallpaper random"), "Tools: random wallpaper")
+bind(mod .. " + SHIFT + E",   hl.dsp.exec_cmd(v.bin .. "/powermenu"),        "Tools: power menu")
+
+---- Windows ----
+bind(mod .. " + Q",         hl.dsp.window.close(),                          "Window: close")
+bind(mod .. " + F",         hl.dsp.window.fullscreen({ action = "toggle" }), "Window: fullscreen")
+bind(mod .. " + SHIFT + F", hl.dsp.window.float({ action = "toggle" }),     "Window: toggle floating")
+bind(mod .. " + P",         hl.dsp.window.pseudo(),                         "Window: pseudo-tile")
+bind(mod .. " + J",         hl.dsp.layout("togglesplit"),                   "Window: toggle split (dwindle)")
+
+local dirs = { left = "left", right = "right", up = "up", down = "down" }
+for key, dir in pairs(dirs) do
+    bind(mod .. " + " .. key,             hl.dsp.focus({ direction = dir }),         "Focus: " .. dir)
+    bind(mod .. " + SHIFT + " .. key,     hl.dsp.window.swap({ direction = dir }),   "Window: move " .. dir)
+end
+
+local resize = {
+    left  = { x = -40, y = 0 },
+    right = { x = 40,  y = 0 },
+    up    = { x = 0,   y = -40 },
+    down  = { x = 0,   y = 40 },
+}
+for key, d in pairs(resize) do
+    bind(mod .. " + CTRL + " .. key, hl.dsp.window.resize({ x = d.x, y = d.y, relative = true }), "Window: resize " .. key, { repeating = true })
+end
+
+-- Move/resize windows with mod + LMB/RMB and dragging
+bind(mod .. " + mouse:272", hl.dsp.window.drag(),   "Window: drag",   { mouse = true })
+bind(mod .. " + mouse:273", hl.dsp.window.resize(), "Window: resize", { mouse = true })
+
+---- Workspaces ----
+-- Switch with mod + [0-9], move active window with mod + SHIFT + [0-9]
+for i = 1, 10 do
+    local key = i % 10 -- 10 maps to key 0
+    bind(mod .. " + " .. key,         hl.dsp.focus({ workspace = i }),          "Workspace: go to " .. i)
+    bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }),    "Workspace: move window to " .. i)
+end
+
+bind(mod .. " + S",         hl.dsp.workspace.toggle_special("magic"),            "Scratchpad: toggle")
+bind(mod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }), "Scratchpad: move window")
+
+bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }), "Workspace: next")
+bind(mod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }), "Workspace: previous")
+
+---- Media keys (volume, brightness, playback) ----
+local media = { locked = true, repeating = true }
+bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), "Media: volume up",   media)
+bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      "Media: volume down", media)
+bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     "Media: mute",        media)
+bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   "Media: mic mute",    media)
+bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),                  "Media: brightness up",   media)
+bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  "Media: brightness down", media)
+
+bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       "Media: next",       { locked = true })
+bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), "Media: play/pause", { locked = true })
+bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), "Media: play/pause", { locked = true })
+bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   "Media: previous",   { locked = true })

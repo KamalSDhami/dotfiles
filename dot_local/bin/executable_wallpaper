@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# wallpaper: set wallpaper with awww, then regenerate colors with matugen.
+# matugen config (~/.config/matugen/config.toml) writes Hyprland, kitty and Vicinae
+# colors and reloads each app.
+#
+#   wallpaper set <file>   set this image
+#   wallpaper random       set a random image from the wallpaper folder
+#   wallpaper pick         choose from the folder in a Vicinae list
+#   wallpaper restore      re-apply the last wallpaper (used at login)
+#   wallpaper current      print the last wallpaper path
+
+set -euo pipefail
+
+WALL_DIR="${WALLPAPER_DIR:-$HOME/Pictures/Wallpapers}"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
+STATE_FILE="$STATE_DIR/wallpaper"
+MATUGEN_CONFIG="$HOME/.config/matugen/config.toml"
+
+usage() {
+    sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+    exit "${1:-0}"
+}
+
+notify() {
+    command -v notify-send >/dev/null && notify-send -a wallpaper "$@" || true
+}
+
+list_images() {
+    [ -d "$WALL_DIR" ] || return 0
+    find "$WALL_DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' \) | sort
+}
+
+wait_for_daemon() {
+    local i
+    for i in $(seq 1 50); do
+        awww query >/dev/null 2>&1 && return 0
+        sleep 0.2
+    done
+    echo "wallpaper: awww-daemon not running" >&2
+    return 1
+}
+
+apply() {
+    local file transition
+    file=$(realpath -- "$1")
+    transition=${2:-wipe}
+    [ -f "$file" ] || { echo "wallpaper: not a file: $file" >&2; exit 1; }
+
+    wait_for_daemon
+    if [ "$transition" = none ]; then
+        awww img "$file" --transition-type none
+    else
+        awww img "$file" \
+            --transition-type wipe \
+            --transition-angle 30 \
+            --transition-step 90 \
+            --transition-fps 60
+    fi
+
+    mkdir -p "$STATE_DIR"
+    printf '%s\n' "$file" > "$STATE_FILE"
+
+    matugen --config "$MATUGEN_CONFIG" --mode dark image --source-color-index 0 "$file" >/dev/null
+}
+
+current() {
+    [ -f "$STATE_FILE" ] && cat "$STATE_FILE" || true
+}
+
+random_file() {
+    local cur
+    cur=$(current)
+    list_images | grep -vxF -- "$cur" | shuf -n 1 || list_images | shuf -n 1 || true
+}
+
+cmd=${1:-}
+case "$cmd" in
+    set)
+        [ $# -ge 2 ] || usage 1
+        apply "$2"
+        ;;
+    random)
+        file=$(random_file)
+        [ -n "$file" ] || { echo "wallpaper: no images in $WALL_DIR" >&2; exit 1; }
+        apply "$file"
+        ;;
+    pick)
+        choice=$(list_images | sed "s|^$WALL_DIR/||" | vicinae dmenu -p "Wallpaper") || exit 0
+        [ -n "$choice" ] || exit 0
+        apply "$WALL_DIR/$choice"
+        ;;
+    restore)
+        file=$(current)
+        if [ -z "$file" ] || [ ! -f "$file" ]; then
+            file=$(random_file)
+        fi
+        if [ -z "$file" ]; then
+            echo "wallpaper: no images in $WALL_DIR, skipping" >&2
+            exit 0
+        fi
+        apply "$file" none
+        ;;
+    current)
+        current
+        ;;
+    -h|--help|help)
+        usage 0
+        ;;
+    *)
+        usage 1
+        ;;
+esac

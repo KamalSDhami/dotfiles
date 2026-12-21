@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Power menu in Vicinae dmenu. Needs a pick, so no single-key accidental exit.
+choice=$(printf '%s\n' "Cancel" "Logout" "Reboot" "Shutdown" | vicinae dmenu -p "Power") || exit 0
+
+case "$choice" in
+    Logout)   uwsm stop ;;
+    Reboot)   systemctl reboot ;;
+    Shutdown) systemctl poweroff ;;
+    *)        exit 0 ;;
+esac

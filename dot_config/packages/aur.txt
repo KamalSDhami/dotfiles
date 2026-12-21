@@ -1,0 +1,6 @@
+# AUR packages. Install: sed "s/#.*//" ~/.config/packages/aur.txt | yay -S --needed -
+yay                  # AUR helper. Bootstrap by hand from the AUR: git clone https://aur.archlinux.org/yay.git, then makepkg -si
+quickshell-git       # Qt shell toolkit, for the future bar
+vicinae-bin          # launcher, clipboard history, dmenu. Runs as systemd user unit vicinae.service
+brave-origin-bin     # browser
+# rscode: not from the AUR. Installed from a local RSCode-1.151.0.5-linux-x64.pacman file in ~/Downloads, so not listed.
