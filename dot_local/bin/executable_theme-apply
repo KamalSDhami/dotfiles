@@ -11,6 +11,6 @@ gsettings set $S font-name 'Inter 10'
 gsettings set $S document-font-name 'Inter 10'
 gsettings set $S monospace-font-name 'JetBrainsMono Nerd Font 10'
 gsettings set $S color-scheme 'prefer-dark'
-gsettings set org.gnome.desktop.wm.preferences button-layout 'close,minimize,maximize:'
+gsettings set org.gnome.desktop.wm.preferences button-layout ':'
 command -v hyprctl >/dev/null && hyprctl setcursor MacTahoe-cursors 24 >/dev/null 2>&1 || true
 exit 0
