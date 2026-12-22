@@ -93,7 +93,7 @@ Singleton {
         byServerId[n.id] = uid
         const entry = snapshot(n, uid, Date.now())
         historyModel.insert(0, entry)
-        if (!dnd) toastModel.insert(0, entry)
+        if (!dnd || n.urgency === NotificationUrgency.Critical) toastModel.insert(0, entry)
         recount()
         saveSoon.restart()
 
@@ -158,7 +158,10 @@ Singleton {
 
     function toggleDnd() {
         dnd = !dnd
-        if (dnd) toastModel.clear()
+        if (dnd) {
+            for (let i = toastModel.count - 1; i >= 0; i--)
+                if (toastModel.get(i).urgency !== NotificationUrgency.Critical) toastModel.remove(i)
+        }
         saveSoon.restart()
     }
 

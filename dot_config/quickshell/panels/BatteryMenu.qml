@@ -8,7 +8,7 @@ PanelOverlay {
     name: "battery"
     panelWidth: 300
     panelHeight: col.implicitHeight + Theme.pad * 2
-    onActiveChanged: if (active) { anchorX = Ui.batteryAnchor(); Profiles.refresh() }
+    onActiveChanged: if (active) { anchorX = Ui.batteryAnchor(); Profiles.refresh(); Sys.refreshPacks() }
 
     Glass { anchors.fill: parent; radius: Theme.radiusSheet }
 
@@ -26,6 +26,60 @@ PanelOverlay {
             Icon { x: 16; y: 16; name: Sys.batteryGlyph; size: 26; bold: true; color: Sys.batteryPercent <= 15 && !Sys.charging ? Theme.error : Theme.fg }
             Label { x: 54; y: 12; text: Math.round(Sys.batteryPercent) + "%"; font.pixelSize: 20; font.weight: Font.DemiBold; font.features: ({ "tnum": 1 }) }
             Label { x: 54; y: 40; width: parent.width - 66; text: Sys.batteryDetail; color: Theme.fgDim; font.pixelSize: 12; elide: Text.ElideRight }
+        }
+
+        Card {
+            visible: Sys.packs.length > 0
+            width: parent.width
+            height: healthCol.implicitHeight + 16
+            radius: Theme.radiusCard
+            Column {
+                id: healthCol
+                x: 14
+                y: 8
+                width: parent.width - 28
+                spacing: 8
+                Repeater {
+                    model: Sys.packs
+                    delegate: Item {
+                        required property var modelData
+                        width: parent.width
+                        height: 28
+                        Label {
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Sys.packs.length > 1 ? "Battery Health · " + modelData.name : "Battery Health"
+                            font.weight: Font.Medium
+                        }
+                        Label {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.health + "%" + (modelData.cycles > 0 ? " · " + modelData.cycles + " cycles" : "")
+                            color: Theme.fgDim
+                            font.pixelSize: 12
+                            font.features: ({ "tnum": 1 })
+                        }
+                    }
+                }
+                Item {
+                    visible: Sys.limitSupported
+                    width: parent.width
+                    height: 40
+                    Column {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 64
+                        Label { width: parent.width; text: "Limit Charge to 80%"; font.weight: Font.Medium; elide: Text.ElideRight }
+                        Label { width: parent.width; text: "Stops at 80% to slow aging"; color: Theme.fgDim; font.pixelSize: 12; elide: Text.ElideRight }
+                    }
+                    Switch {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        checked: Sys.limitOn
+                        onToggled: Sys.setChargeLimit(!Sys.limitOn)
+                    }
+                }
+            }
         }
 
         Label { x: 6; text: "Power Mode"; color: Theme.fgDim; font.pixelSize: 12; font.weight: Font.DemiBold }
