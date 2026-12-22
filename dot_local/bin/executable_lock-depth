@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """lock-depth: iPhone-style depth effect for the hyprlock screen. Local only, no network at run time.
 
-  lock-depth [refresh]          publish the clock cutout for the current wallpaper (computed once, cached)
-  lock-depth preview IMG OUT    write IMG's cutout to OUT and print the decision
+  lock-depth [refresh]          publish the cutout and clock layout for the current wallpaper (cached)
+  lock-depth preview IMG OUT    write IMG's cutout to OUT (plus OUT's .conf layout and .json) and print why
   lock-depth setup              create the venv, download the model, build the clock font (once)
 
-hyprlock draws ~/.cache/lock-depth/current.png over the clock. It is fully transparent whenever there is
-nothing safe to show, so every failure here ends in a normal clock. Log: ~/.cache/lock-depth/log
+The iOS rules: the subject, head and face stay in front of the clock. If that would hide too much of a
+digit, the clock moves higher or gets smaller. The clock is never painted over a detected face.
+
+hyprlock draws ~/.cache/lock-depth/current.png over the clock and reads the clock's size and place from
+~/.config/hypr/generated/hyprlock-layout.conf. With no usable subject the image is fully transparent.
+Log: ~/.cache/lock-depth/log
 """
 import fcntl
 import hashlib
@@ -25,15 +29,30 @@ HOME = Path.home()
 DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "lock-depth"
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "lock-depth"
 STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "dotfiles/wallpaper"
+LAYOUT_CONF = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "hypr/generated/hyprlock-layout.conf"
 VENV_PY = DATA / "venv/bin/python"
-MODEL = DATA / "models/isnet-general-use.onnx"
-MODEL_URL = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx"
-MODEL_SHA256 = "60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a"
+
+_REMBG = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/"
+MODELS = {  # file: (url, sha256)
+    # foreground of any picture
+    "isnet-general-use.onnx": (_REMBG + "isnet-general-use.onnx",
+                               "60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a"),
+    # drawn characters only: drops scenery (a sun disc, say) that the general model keeps
+    "isnet-anime.onnx": (_REMBG + "isnet-anime.onnx",
+                         "f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99"),
+    "anime-face.onnx": ("https://huggingface.co/deepghs/anime_face_detection/resolve/"
+                        "784dc4c0bb692351ddcdbe6131a050b17d3025d5/face_detect_v1.4_s/model.onnx",
+                        "403b5bc93b6ff789b7d183418df4a1364049bac00c24acd927604a7ff6891483"),
+    "yunet-face.onnx": ("https://media.githubusercontent.com/media/opencv/opencv_zoo/"
+                        "f12e12798e8314f7c074a6656816c048dcc95b7a/models/face_detection_yunet/"
+                        "face_detection_yunet_2023mar.onnx",
+                        "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"),
+}
 # The tall iOS-style clock face: a narrow cut of Roboto Flex (OFL), installed as "Lock Clock".
 FONT_URL = ("https://raw.githubusercontent.com/google/fonts/ea38d571f5afd617cab890d5e86377c75ced3e99/ofl/robotoflex/"
             "RobotoFlex%5BGRAD%2Copsz%2Cslnt%2Cwdth%2Cwght%5D.ttf")
 FONT_SHA256 = "9b523f7d82593df0107173849ebb8c817471a1df4b4fb2c3cbf40cfd810c8281"
-FONT = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "fonts/lock-clock/LockClock.ttf"
+FONT = DATA.parent / "fonts/lock-clock/LockClock.ttf"
 FONT_CODE = """
 import sys
 from fontTools.ttLib import TTFont
@@ -49,16 +68,19 @@ font.save(sys.argv[2])
 
 # Screen and clock geometry, matching hyprlock.conf (eDP-1, 1366x768).
 W, H = 1366, 768
-CLOCK = (418, 124, 948, 350)        # x0, y0, x1, y1 of the digits, widest time ("12:48")
-CLOCK_NARROW = (498, 124, 868, 350)  # same for a one-digit hour ("4:52")
-MARGIN = 20                         # the cutout is kept only this far around the clock
+# hyprlock font_size S is drawn at S * 4/3 px; these are Lock Clock's metrics (fraction of that)
+ASCENT, CAP = 1900 / 2048, 1456 / 2048
+SIZES = (232, 208, 184, 164, 146, 130, 116)  # font sizes, preferred first
+DIGIT_TOPS = (128, 108, 88, 68, 52, 44)      # screen row where the digits start, preferred first
+SHIFTS = (0, -260, 260, -400, 400)           # off centre only if no centred place works
+DEFAULT_LAYOUT = {"size": SIZES[0], "top": DIGIT_TOPS[0], "shift": 0}
+TIMES = [f"{h}:{m:02d}" for h in range(1, 13) for m in range(60)]
 
-# When the effect is allowed (fractions of the clock box hidden by the subject).
-MIN_COVER, MAX_COVER = 0.02, 0.36
-MAX_TOP_COVER = 0.20          # upper half of the digits must stay readable
-MAX_COLUMN_COVER = 0.62       # no single digit (quarter of the box) mostly hidden
-VERSION = f"2|{CLOCK}|{CLOCK_NARROW}|{MARGIN}|{MIN_COVER}|{MAX_COVER}|{MAX_TOP_COVER}|{MAX_COLUMN_COVER}"
-
+MIN_DIGIT_VISIBLE = 0.40  # of every digit, at every time of day
+MIN_OVERLAP = 0.02        # below this the subject does not really reach the clock
+FACE_PIXELS = 40          # clock pixels allowed on a face (edge antialiasing)
+MARGIN = 32               # the cutout is kept only this far around the clock (covers its shadow)
+VERSION = f"3|{SIZES}|{DIGIT_TOPS}|{SHIFTS}|{MIN_DIGIT_VISIBLE}|{MARGIN}"
 
 def log(msg):
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -78,15 +100,30 @@ def blank_png():
             + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
 
 
-def publish(source=None):
-    """Atomically replace current.png with a cached cutout, or with a transparent image."""
-    CACHE.mkdir(parents=True, exist_ok=True)
-    tmp = CACHE / f".current.{os.getpid()}"
-    if source:
-        shutil.copyfile(source, tmp)
-    else:
-        tmp.write_bytes(blank_png())
-    os.replace(tmp, CACHE / "current.png")
+def replace_file(target, data):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name(f".{target.name}.{os.getpid()}")
+    tmp.write_bytes(data)
+    os.replace(tmp, target)
+
+
+def layout_conf(layout):
+    """hyprlock variables that put the clock and date where this layout wants them."""
+    label_top = round(layout["top"] - (ASCENT - CAP) * layout["size"] * 4 / 3)
+    return ("# written by lock-depth for the current wallpaper\n"
+            f"$clock_size = {layout['size']}\n$clock_x = {layout['shift']}\n$clock_y = {-label_top}\n"
+            f"$date_y = {-date_top(layout['top'])}\n")
+
+
+def date_top(digit_top):
+    return max(8, digit_top - 66)
+
+
+def publish(entry=None):
+    """Make a cache entry current, or (None) a transparent cutout and the default clock."""
+    layout = json.loads(entry.with_suffix(".json").read_text())["layout"] if entry else DEFAULT_LAYOUT
+    replace_file(LAYOUT_CONF, layout_conf(layout).encode())
+    replace_file(CACHE / "current.png", entry.read_bytes() if entry else blank_png())
 
 
 def locked(name):
@@ -110,21 +147,168 @@ def cache_file(wallpaper):
     return CACHE / (hashlib.sha1(key.encode()).hexdigest()[:20] + ".png")
 
 
-def segment(image):
-    """Foreground probability of a W x H RGB image, as floats in 0..1."""
-    import numpy as np
+def session(name):
     import onnxruntime as ort
-    from PIL import Image
 
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 4
     opts.enable_cpu_mem_arena = False
-    session = ort.InferenceSession(str(MODEL), opts, providers=["CPUExecutionProvider"])
+    return ort.InferenceSession(str(DATA / "models" / name), opts, providers=["CPUExecutionProvider"])
+
+
+def segment(image, name="isnet-general-use.onnx"):
+    """Foreground probability of a W x H RGB image, as floats in 0..1."""
+    import numpy as np
+    from PIL import Image
+
+    anime = name == "isnet-anime.onnx"
+    net = session(name)
     x = np.asarray(image.resize((1024, 1024), Image.LANCZOS), np.float32)
-    x = (x / max(x.max(), 1e-6) - 0.5).transpose(2, 0, 1)[None]
-    out = session.run(None, {session.get_inputs()[0].name: x})[0][0, 0]
-    out = (out - out.min()) / (out.max() - out.min() + 1e-6)
-    return np.asarray(Image.fromarray(out).resize((W, H), Image.BILINEAR)).clip(0, 1)
+    x = x / max(x.max(), 1e-6) - ((0.485, 0.456, 0.406) if anime else 0.5)
+    out = net.run(None, {net.get_inputs()[0].name: x.transpose(2, 0, 1)[None].astype(np.float32)})[0][0, 0]
+    if not anime:
+        out = (out - out.min()) / (out.max() - out.min() + 1e-6)
+    return np.asarray(Image.fromarray(out.clip(0, 1)).resize((W, H), Image.BILINEAR))
+
+
+def suppress(boxes, scores, limit):
+    """Non-maximum suppression; boxes are x0, y0, x1, y1."""
+    import numpy as np
+
+    order, kept = np.argsort(-scores), []
+    area = (boxes[:, 2] - boxes[:, 0]) * (boxes[:, 3] - boxes[:, 1])
+    while len(order):
+        i, rest = order[0], order[1:]
+        kept.append([int(round(float(v))) for v in boxes[i]])
+        lo = np.maximum(boxes[i, :2], boxes[rest, :2])
+        hi = np.minimum(boxes[i, 2:], boxes[rest, 2:])
+        both = np.clip(hi - lo, 0, None).prod(1)
+        order = rest[both / (area[i] + area[rest] - both + 1e-9) < limit]
+    return kept
+
+
+def anime_faces(image, confidence=0.4):
+    import numpy as np
+    from PIL import Image
+
+    w, h = (max(32, round(v * 640 / max(image.size) / 32) * 32) for v in image.size)
+    x = np.asarray(image.resize((w, h), Image.BILINEAR), np.float32).transpose(2, 0, 1)[None] / 255
+    out = session("anime-face.onnx").run(None, {"images": x})[0][0]  # cx, cy, w, h, score
+    found = out[4] > confidence
+    if not found.any():
+        return []
+    cx, cy, bw, bh = out[:4, found]
+    boxes = np.stack([(cx - bw / 2) * W / w, (cy - bh / 2) * H / h, (cx + bw / 2) * W / w, (cy + bh / 2) * H / h], 1)
+    return suppress(boxes, out[4, found], 0.5)
+
+
+def photo_faces(image, confidence=0.7):
+    """YuNet, for real faces."""
+    import numpy as np
+    from PIL import Image
+
+    k = 640 / max(image.size)
+    canvas = Image.new("RGB", (640, 640))
+    canvas.paste(image.resize((round(image.width * k), round(image.height * k)), Image.BILINEAR))
+    net = session("yunet-face.onnx")
+    x = np.asarray(canvas, np.float32)[:, :, ::-1].transpose(2, 0, 1)[None].copy()  # BGR, 0..255
+    out = dict(zip([o.name for o in net.get_outputs()], net.run(None, {"input": x})))
+    boxes, scores = [], []
+    for stride in (8, 16, 32):
+        gy, gx = np.mgrid[0:640 // stride, 0:640 // stride].reshape(2, -1)
+        score = np.sqrt(out[f"cls_{stride}"][0, :, 0].clip(0, 1) * out[f"obj_{stride}"][0, :, 0].clip(0, 1))
+        found = score > confidence
+        box = out[f"bbox_{stride}"][0][found]
+        cx, cy = (gx[found] + box[:, 0]) * stride, (gy[found] + box[:, 1]) * stride
+        bw, bh = np.exp(box[:, 2]) * stride, np.exp(box[:, 3]) * stride
+        boxes.append(np.stack([cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2], 1) / k)
+        scores.append(score[found])
+    scores = np.concatenate(scores)
+    return suppress(np.concatenate(boxes), scores, 0.3) if len(scores) else []
+
+
+def ellipses(boxes, scale):
+    """Mask of the ellipses inscribed in each face box, scaled about the centre."""
+    import numpy as np
+
+    out = np.zeros((H, W), bool)
+    ys, xs = np.mgrid[0:H, 0:W]
+    for x0, y0, x1, y1 in boxes:
+        rx, ry = max((x1 - x0) / 2 * scale, 1), max((y1 - y0) / 2 * scale, 1)
+        out |= ((xs - (x0 + x1) / 2) / rx) ** 2 + ((ys - (y0 + y1) / 2) / ry) ** 2 <= 1
+    return out
+
+
+class Clock:
+    """The digits hyprlock will draw at one font size, as pixel masks."""
+
+    def __init__(self, size):
+        from PIL import ImageFont
+
+        self.px = size * 4 / 3
+        self.font = ImageFont.truetype(str(FONT), round(self.px))
+        self.glyphs = {}
+
+    def glyph(self, char):
+        import numpy as np
+        from PIL import Image, ImageDraw
+
+        if char not in self.glyphs:
+            x0, y0, x1, y1 = self.font.getbbox(char, anchor="ls")
+            img = Image.new("L", (x1 - x0, y1 - y0))
+            ImageDraw.Draw(img).text((-x0, -y0), char, font=self.font, fill=255, anchor="ls")
+            self.glyphs[char] = (np.asarray(img) > 127, x0, y0)
+        return self.glyphs[char]
+
+    def assess(self, top, shift, hidden, faces):
+        """Over every time of day: (worst digit visibility, clock pixels on a face, overlap, glyph area)."""
+        import numpy as np
+
+        baseline = top + CAP * self.px
+        drawn = np.zeros((H, W), bool)
+        done, worst = set(), 1.0
+        for text in TIMES:
+            left = (W - self.font.getlength(text)) / 2 + shift
+            for i, char in enumerate(text):
+                mask, dx, dy = self.glyph(char)
+                x, y = round(left + self.font.getlength(text[:i]) + dx), round(baseline + dy)
+                if (char, x, y) in done:
+                    continue
+                done.add((char, x, y))
+                h, w = mask.shape
+                sy, sx = max(0, -y), max(0, -x)
+                part = mask[sy:H - y, sx:W - x]
+                region = (slice(y + sy, y + sy + part.shape[0]), slice(x + sx, x + sx + part.shape[1]))
+                drawn[region] |= part
+                if char != ":":
+                    worst = min(worst, 1 - (hidden[region] & part).sum() / mask.sum())
+        on_face = int((drawn & faces & ~hidden).sum())
+        overlap = (drawn & hidden).sum() / drawn.sum()
+        return float(worst), on_face, float(overlap), drawn
+
+
+def choose_layout(hidden, faces):
+    """Biggest, most central clock that stays readable behind the subject and off every face."""
+    face_area = ellipses(faces, 1.06)
+    best = None
+    for shift in SHIFTS:
+        for size in SIZES:
+            clock, fits = Clock(size), []
+            for top in DIGIT_TOPS:
+                worst, on_face, overlap, drawn = clock.assess(top, shift, hidden, face_area)
+                day = date_top(top)  # the date is in front of everything, so it must miss faces too
+                on_face += int(face_area[day:day + 28, W // 2 + shift - 70:W // 2 + shift + 70].sum())
+                found = {"layout": {"size": size, "top": top, "shift": shift}, "visible": worst,
+                         "on_face": on_face, "overlap": overlap, "drawn": drawn}
+                if best is None or (-on_face, worst) > (-best["on_face"], best["visible"]):
+                    best = found
+                if on_face <= FACE_PIXELS and worst >= MIN_DIGIT_VISIBLE:
+                    fits.append(found)
+                    if overlap >= MIN_OVERLAP:
+                        return found
+            if fits:
+                return fits[0]
+    return best  # nothing satisfies both rules: the fewest face pixels, then the most readable
 
 
 def refine(image, mask, r=4, eps=1e-4):
@@ -171,7 +355,7 @@ def drop_specks(alpha, min_fraction=0.008):
 
 
 def cutout(wallpaper):
-    """Return (RGBA image or None, reason)."""
+    """Return (RGBA image or None, clock layout, reason)."""
     import numpy as np
     from PIL import Image
 
@@ -183,41 +367,64 @@ def cutout(wallpaper):
     left, top = (fitted.width - W) // 2, (fitted.height - H) // 2
     image = fitted.crop((left, top, left + W, top + H))
 
+    drawn_faces = anime_faces(image)
+    faces = drawn_faces + photo_faces(image)
+
     mask = segment(image)
-    solid = int((mask > 0.5).sum())
-    softness = ((mask > 0.1) & (mask < 0.9)).sum() / max(solid, 1)
-    if softness > 1.2:
-        return None, f"no clear subject (softness {softness:.2f})"
-    alpha = drop_specks(refine(image, mask))
-    area = (alpha > 0.5).mean()
-    if not 0.01 <= area <= 0.75:
-        return None, f"no clear subject (area {area:.3f})"
+    softness = ((mask > 0.1) & (mask < 0.9)).sum() / max((mask > 0.5).sum(), 1)
+    problem = f"softness {softness:.2f}" if softness > 1.2 else None
+    if not problem:
+        alpha = refine(image, mask)
+        if drawn_faces:  # character art: keep the character, drop the scenery behind it
+            alpha = alpha * np.clip((segment(image, "isnet-anime.onnx") - 0.3) / 0.3, 0, 1)
+        alpha = drop_specks(alpha)
+        area = (alpha > 0.5).mean()
+        if not 0.01 <= area <= 0.75:
+            problem = f"area {area:.3f}"
 
-    # judged for both clock widths: every time of day has to stay readable
-    measured = []
-    for x0, y0, x1, y1 in (CLOCK, CLOCK_NARROW):
-        hidden = alpha[y0:y1, x0:x1] > 0.5
-        measured.append((hidden.mean(), hidden[: hidden.shape[0] // 2].mean(),
-                         max(c.mean() for c in np.array_split(hidden, 4, axis=1))))
-    cover, top_cover, column = (max(values) for values in zip(*measured))
-    stats = f"cover {cover:.2f} top {top_cover:.2f} column {column:.2f}"
-    if cover < MIN_COVER:
-        return None, f"subject does not reach the clock ({stats})"
-    if cover > MAX_COVER or top_cover > MAX_TOP_COVER or column > MAX_COLUMN_COVER:
-        return None, f"subject would hide the clock ({stats})"
+    if problem:
+        alpha = np.zeros((H, W))
+    else:
+        alpha = np.maximum(alpha, ellipses(faces, 0.92))  # no holes in a face
+    chosen = choose_layout(alpha > 0.5, faces)
+    layout = chosen["layout"]
+    stats = (f"size {layout['size']} top {layout['top']} shift {layout['shift']}, faces {len(drawn_faces)}+"
+             f"{len(faces) - len(drawn_faces)}, worst digit {chosen['visible']:.0%} visible, "
+             f"overlap {chosen['overlap']:.0%}, on face {chosen['on_face']}px")
+    if problem:
+        return None, layout, f"no clear subject ({problem}), plain clock: {stats}"
+    if chosen["overlap"] < MIN_OVERLAP:
+        return None, layout, f"subject does not reach the clock: {stats}"
 
-    x0, y0, x1, y1 = CLOCK
-    ys, xs = np.mgrid[0:H, 0:W]
-    outside = np.maximum(np.maximum(x0 - xs, xs - x1), np.maximum(y0 - ys, ys - y1))
+    ys, xs = np.nonzero(chosen["drawn"])
+    gy, gx = np.mgrid[0:H, 0:W]
+    outside = np.maximum(np.maximum(xs.min() - gx, gx - xs.max()), np.maximum(ys.min() - gy, gy - ys.max()))
     alpha = alpha * np.clip((2 * MARGIN - outside) / MARGIN, 0, 1)
     rgba = np.dstack([np.asarray(image), (alpha * 255).round().astype(np.uint8)])
     rgba[rgba[..., 3] == 0] = 0
-    return Image.fromarray(rgba, "RGBA"), f"depth effect on ({stats})"
+    return Image.fromarray(rgba, "RGBA"), layout, f"depth effect on: {stats}"
+
+
+def compute(wallpaper, target):
+    """Write the cutout to target and its layout and reason next to it."""
+    image, layout, reason = cutout(wallpaper)
+    tmp = target.with_name(f".new.{os.getpid()}")
+    if image:
+        image.save(tmp, "PNG")
+    else:
+        tmp.write_bytes(blank_png())
+    replace_file(target.with_suffix(".json"), json.dumps({"layout": layout, "reason": reason}).encode())
+    os.replace(tmp, target)
+    return layout, reason
+
+
+def is_cached(entry):
+    return entry.exists() and entry.with_suffix(".json").exists()
 
 
 def use_venv():
     """Re-run under the venv that has onnxruntime, if this interpreter is not it."""
-    if not VENV_PY.exists() or not MODEL.exists():
+    if not (VENV_PY.exists() and FONT.exists() and all((DATA / "models" / m).exists() for m in MODELS)):
         sys.exit("lock-depth: run 'lock-depth setup' first")
     if Path(sys.prefix) != VENV_PY.parent.parent:
         os.execv(VENV_PY, [str(VENV_PY), str(Path(__file__).resolve()), *sys.argv[1:]])
@@ -227,23 +434,17 @@ def refresh():
     wallpaper = current_wallpaper()
     with locked(".publish.lock"):  # first, at once: never leave the last wallpaper's subject up
         cached = wallpaper and cache_file(wallpaper)
-        publish(cached if cached and cached.exists() else None)
-    if not wallpaper or cache_file(wallpaper).exists():
+        publish(cached if cached and is_cached(cached) else None)
+    if not wallpaper or is_cached(cache_file(wallpaper)):
         return
     use_venv()
     os.nice(15)
     with locked(".compute.lock"):
         while (wallpaper := current_wallpaper()) is not None:
             target = cache_file(wallpaper)
-            if not target.exists():
+            if not is_cached(target):
                 start = time.time()
-                image, reason = cutout(wallpaper)
-                tmp = CACHE / f".new.{os.getpid()}"
-                if image:
-                    image.save(tmp, "PNG")
-                else:
-                    tmp.write_bytes(blank_png())
-                os.replace(tmp, target)
+                _, reason = compute(wallpaper, target)
                 log(f"{wallpaper.name}: {reason}, {time.time() - start:.1f}s")
             with locked(".publish.lock"):
                 if current_wallpaper() == wallpaper:
@@ -251,6 +452,7 @@ def refresh():
                     break
         for old in sorted(CACHE.glob("?" * 20 + ".png"), key=lambda p: p.stat().st_mtime)[:-40]:
             old.unlink()
+            old.with_suffix(".json").unlink(missing_ok=True)
 
 
 def download(url, target, sha256):
@@ -275,8 +477,9 @@ def setup():
         subprocess.run([str(VENV_PY), "-c", FONT_CODE, str(source), str(FONT)], check=True)
         source.unlink()
         subprocess.run(["fc-cache", str(FONT.parent)], check=False)
-    if not MODEL.exists():
-        download(MODEL_URL, MODEL, MODEL_SHA256)
+    for name, (url, sha256) in MODELS.items():
+        if not (DATA / "models" / name).exists():
+            download(url, DATA / "models" / name, sha256)
     print("lock-depth: ready")
     refresh()  # also creates current.png, which hyprlock expects
 
@@ -287,11 +490,9 @@ def main():
         setup()
     elif cmd == "preview" and len(sys.argv) == 4:
         use_venv()
-        image, reason = cutout(Path(sys.argv[2]))
-        if image:
-            image.save(sys.argv[3], "PNG")
-        else:
-            Path(sys.argv[3]).write_bytes(blank_png())
+        out = Path(sys.argv[3]).resolve()
+        layout, reason = compute(Path(sys.argv[2]), out)
+        out.with_suffix(".conf").write_text(layout_conf(layout))
         print(json.dumps({"image": sys.argv[2], "result": reason}))
     elif cmd == "refresh":
         try:
