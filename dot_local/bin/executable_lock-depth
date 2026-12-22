@@ -1,0 +1,307 @@
+#!/usr/bin/env python3
+"""lock-depth: iPhone-style depth effect for the hyprlock screen. Local only, no network at run time.
+
+  lock-depth [refresh]          publish the clock cutout for the current wallpaper (computed once, cached)
+  lock-depth preview IMG OUT    write IMG's cutout to OUT and print the decision
+  lock-depth setup              create the venv, download the model, build the clock font (once)
+
+hyprlock draws ~/.cache/lock-depth/current.png over the clock. It is fully transparent whenever there is
+nothing safe to show, so every failure here ends in a normal clock. Log: ~/.cache/lock-depth/log
+"""
+import fcntl
+import hashlib
+import json
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import time
+import urllib.request
+import zlib
+from pathlib import Path
+
+HOME = Path.home()
+DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "lock-depth"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "lock-depth"
+STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "dotfiles/wallpaper"
+VENV_PY = DATA / "venv/bin/python"
+MODEL = DATA / "models/isnet-general-use.onnx"
+MODEL_URL = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx"
+MODEL_SHA256 = "60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a"
+# The tall iOS-style clock face: a narrow cut of Roboto Flex (OFL), installed as "Lock Clock".
+FONT_URL = ("https://raw.githubusercontent.com/google/fonts/ea38d571f5afd617cab890d5e86377c75ced3e99/ofl/robotoflex/"
+            "RobotoFlex%5BGRAD%2Copsz%2Cslnt%2Cwdth%2Cwght%5D.ttf")
+FONT_SHA256 = "9b523f7d82593df0107173849ebb8c817471a1df4b4fb2c3cbf40cfd810c8281"
+FONT = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "fonts/lock-clock/LockClock.ttf"
+FONT_CODE = """
+import sys
+from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
+font = instantiateVariableFont(TTFont(sys.argv[1]), dict(wdth=56, wght=620, opsz=144, GRAD=0, slnt=0))
+names = {1: "Lock Clock", 2: "Regular", 4: "Lock Clock", 6: "LockClock", 16: "Lock Clock", 17: "Regular"}
+for record in font["name"].names:
+    if record.nameID in names:
+        record.string = names[record.nameID]
+font["OS/2"].usWeightClass = 400
+font.save(sys.argv[2])
+"""
+
+# Screen and clock geometry, matching hyprlock.conf (eDP-1, 1366x768).
+W, H = 1366, 768
+CLOCK = (418, 124, 948, 350)        # x0, y0, x1, y1 of the digits, widest time ("12:48")
+CLOCK_NARROW = (498, 124, 868, 350)  # same for a one-digit hour ("4:52")
+MARGIN = 20                         # the cutout is kept only this far around the clock
+
+# When the effect is allowed (fractions of the clock box hidden by the subject).
+MIN_COVER, MAX_COVER = 0.02, 0.36
+MAX_TOP_COVER = 0.20          # upper half of the digits must stay readable
+MAX_COLUMN_COVER = 0.62       # no single digit (quarter of the box) mostly hidden
+VERSION = f"2|{CLOCK}|{CLOCK_NARROW}|{MARGIN}|{MIN_COVER}|{MAX_COVER}|{MAX_TOP_COVER}|{MAX_COLUMN_COVER}"
+
+
+def log(msg):
+    CACHE.mkdir(parents=True, exist_ok=True)
+    path = CACHE / "log"
+    if path.exists() and path.stat().st_size > 100_000:
+        path.unlink()
+    with path.open("a") as f:
+        f.write(f"{time.strftime('%F %T')} {msg}\n")
+
+
+def blank_png():
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    rows = (b"\0" + bytes(W * 4)) * H
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
+
+
+def publish(source=None):
+    """Atomically replace current.png with a cached cutout, or with a transparent image."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    tmp = CACHE / f".current.{os.getpid()}"
+    if source:
+        shutil.copyfile(source, tmp)
+    else:
+        tmp.write_bytes(blank_png())
+    os.replace(tmp, CACHE / "current.png")
+
+
+def locked(name):
+    CACHE.mkdir(parents=True, exist_ok=True)
+    handle = open(CACHE / name, "w")
+    fcntl.flock(handle, fcntl.LOCK_EX)
+    return handle
+
+
+def current_wallpaper():
+    try:
+        path = Path(STATE.read_text().rstrip("\n"))
+    except OSError:
+        return None
+    return path if path.is_file() else None
+
+
+def cache_file(wallpaper):
+    st = wallpaper.stat()
+    key = f"{VERSION}|{wallpaper}|{st.st_mtime_ns}|{st.st_size}"
+    return CACHE / (hashlib.sha1(key.encode()).hexdigest()[:20] + ".png")
+
+
+def segment(image):
+    """Foreground probability of a W x H RGB image, as floats in 0..1."""
+    import numpy as np
+    import onnxruntime as ort
+    from PIL import Image
+
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = 4
+    opts.enable_cpu_mem_arena = False
+    session = ort.InferenceSession(str(MODEL), opts, providers=["CPUExecutionProvider"])
+    x = np.asarray(image.resize((1024, 1024), Image.LANCZOS), np.float32)
+    x = (x / max(x.max(), 1e-6) - 0.5).transpose(2, 0, 1)[None]
+    out = session.run(None, {session.get_inputs()[0].name: x})[0][0, 0]
+    out = (out - out.min()) / (out.max() - out.min() + 1e-6)
+    return np.asarray(Image.fromarray(out).resize((W, H), Image.BILINEAR)).clip(0, 1)
+
+
+def refine(image, mask, r=4, eps=1e-4):
+    """Guided filter: snap the soft mask to the picture's own edges."""
+    import numpy as np
+
+    def box(a):
+        p = np.pad(a, ((r + 1, r), (r + 1, r)), mode="edge").cumsum(0, dtype=np.float64).cumsum(1)
+        n = 2 * r + 1
+        return (p[n:, n:] - p[:-n, n:] - p[n:, :-n] + p[:-n, :-n]) / (n * n)
+
+    guide = np.asarray(image.convert("L"), np.float64) / 255
+    mg, mm = box(guide), box(mask)
+    a = (box(guide * mask) - mg * mm) / (box(guide * guide) - mg * mg + eps)
+    out = box(a) * guide + box(mm - a * mg)
+    return np.clip((out - 0.25) / 0.5, 0, 1)
+
+
+def drop_specks(alpha, min_fraction=0.008):
+    """Keep only large connected shapes (wires, lamp posts and noise are not a subject)."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+
+    small = np.asarray(Image.fromarray((alpha > 0.5).astype(np.uint8) * 255).resize((W // 4, H // 4), Image.NEAREST)) > 0
+    keep = np.zeros_like(small)
+    seen = ~small
+    h, w = small.shape
+    for y, x in zip(*np.nonzero(small)):
+        if seen[y, x]:
+            continue
+        seen[y, x] = True
+        stack, part = [(y, x)], []
+        while stack:
+            cy, cx = stack.pop()
+            part.append((cy, cx))
+            for ny, nx in ((cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)):
+                if 0 <= ny < h and 0 <= nx < w and not seen[ny, nx]:
+                    seen[ny, nx] = True
+                    stack.append((ny, nx))
+        if len(part) >= min_fraction * h * w:
+            keep[tuple(zip(*part))] = True
+    grown = Image.fromarray(keep.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(5))
+    return alpha * (np.asarray(grown.resize((W, H), Image.BILINEAR), np.float32) / 255)
+
+
+def cutout(wallpaper):
+    """Return (RGBA image or None, reason)."""
+    import numpy as np
+    from PIL import Image
+
+    with Image.open(wallpaper) as source:
+        source = source.convert("RGB")
+        # same cover-and-centre fit hyprlock uses for its background
+        k = max(W / source.width, H / source.height)
+        fitted = source.resize((round(source.width * k), round(source.height * k)), Image.LANCZOS)
+    left, top = (fitted.width - W) // 2, (fitted.height - H) // 2
+    image = fitted.crop((left, top, left + W, top + H))
+
+    mask = segment(image)
+    solid = int((mask > 0.5).sum())
+    softness = ((mask > 0.1) & (mask < 0.9)).sum() / max(solid, 1)
+    if softness > 1.2:
+        return None, f"no clear subject (softness {softness:.2f})"
+    alpha = drop_specks(refine(image, mask))
+    area = (alpha > 0.5).mean()
+    if not 0.01 <= area <= 0.75:
+        return None, f"no clear subject (area {area:.3f})"
+
+    # judged for both clock widths: every time of day has to stay readable
+    measured = []
+    for x0, y0, x1, y1 in (CLOCK, CLOCK_NARROW):
+        hidden = alpha[y0:y1, x0:x1] > 0.5
+        measured.append((hidden.mean(), hidden[: hidden.shape[0] // 2].mean(),
+                         max(c.mean() for c in np.array_split(hidden, 4, axis=1))))
+    cover, top_cover, column = (max(values) for values in zip(*measured))
+    stats = f"cover {cover:.2f} top {top_cover:.2f} column {column:.2f}"
+    if cover < MIN_COVER:
+        return None, f"subject does not reach the clock ({stats})"
+    if cover > MAX_COVER or top_cover > MAX_TOP_COVER or column > MAX_COLUMN_COVER:
+        return None, f"subject would hide the clock ({stats})"
+
+    x0, y0, x1, y1 = CLOCK
+    ys, xs = np.mgrid[0:H, 0:W]
+    outside = np.maximum(np.maximum(x0 - xs, xs - x1), np.maximum(y0 - ys, ys - y1))
+    alpha = alpha * np.clip((2 * MARGIN - outside) / MARGIN, 0, 1)
+    rgba = np.dstack([np.asarray(image), (alpha * 255).round().astype(np.uint8)])
+    rgba[rgba[..., 3] == 0] = 0
+    return Image.fromarray(rgba, "RGBA"), f"depth effect on ({stats})"
+
+
+def use_venv():
+    """Re-run under the venv that has onnxruntime, if this interpreter is not it."""
+    if not VENV_PY.exists() or not MODEL.exists():
+        sys.exit("lock-depth: run 'lock-depth setup' first")
+    if Path(sys.prefix) != VENV_PY.parent.parent:
+        os.execv(VENV_PY, [str(VENV_PY), str(Path(__file__).resolve()), *sys.argv[1:]])
+
+
+def refresh():
+    wallpaper = current_wallpaper()
+    with locked(".publish.lock"):  # first, at once: never leave the last wallpaper's subject up
+        cached = wallpaper and cache_file(wallpaper)
+        publish(cached if cached and cached.exists() else None)
+    if not wallpaper or cache_file(wallpaper).exists():
+        return
+    use_venv()
+    os.nice(15)
+    with locked(".compute.lock"):
+        while (wallpaper := current_wallpaper()) is not None:
+            target = cache_file(wallpaper)
+            if not target.exists():
+                start = time.time()
+                image, reason = cutout(wallpaper)
+                tmp = CACHE / f".new.{os.getpid()}"
+                if image:
+                    image.save(tmp, "PNG")
+                else:
+                    tmp.write_bytes(blank_png())
+                os.replace(tmp, target)
+                log(f"{wallpaper.name}: {reason}, {time.time() - start:.1f}s")
+            with locked(".publish.lock"):
+                if current_wallpaper() == wallpaper:
+                    publish(target)
+                    break
+        for old in sorted(CACHE.glob("?" * 20 + ".png"), key=lambda p: p.stat().st_mtime)[:-40]:
+            old.unlink()
+
+
+def download(url, target, sha256):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    part = target.with_suffix(".part")
+    urllib.request.urlretrieve(url, part)
+    with part.open("rb") as f:
+        if hashlib.file_digest(f, "sha256").hexdigest() != sha256:
+            sys.exit(f"lock-depth: checksum mismatch for {url}")
+    os.replace(part, target)
+
+
+def setup():
+    if not VENV_PY.exists():
+        subprocess.run([sys.executable, "-m", "venv", str(DATA / "venv")], check=True)
+    subprocess.run([str(VENV_PY), "-m", "pip", "install", "-q", "onnxruntime", "numpy", "pillow", "fonttools"],
+                   check=True)
+    if not FONT.exists():
+        source = DATA / "RobotoFlex.ttf"
+        download(FONT_URL, source, FONT_SHA256)
+        FONT.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run([str(VENV_PY), "-c", FONT_CODE, str(source), str(FONT)], check=True)
+        source.unlink()
+        subprocess.run(["fc-cache", str(FONT.parent)], check=False)
+    if not MODEL.exists():
+        download(MODEL_URL, MODEL, MODEL_SHA256)
+    print("lock-depth: ready")
+    refresh()  # also creates current.png, which hyprlock expects
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "refresh"
+    if cmd == "setup":
+        setup()
+    elif cmd == "preview" and len(sys.argv) == 4:
+        use_venv()
+        image, reason = cutout(Path(sys.argv[2]))
+        if image:
+            image.save(sys.argv[3], "PNG")
+        else:
+            Path(sys.argv[3]).write_bytes(blank_png())
+        print(json.dumps({"image": sys.argv[2], "result": reason}))
+    elif cmd == "refresh":
+        try:
+            refresh()
+        except Exception as error:  # the lock screen must never depend on this succeeding
+            log(f"error: {type(error).__name__}: {error}")
+            raise
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

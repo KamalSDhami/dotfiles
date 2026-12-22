@@ -81,6 +81,14 @@ sddm_sync() {
     fi
 }
 
+# Lock screen depth effect: cut out the subject for hyprlock. Detached, so switching stays fast.
+depth_sync() {
+    local tool="$HOME/.local/bin/lock-depth"
+    if [ -x "$tool" ]; then
+        setsid -f "$tool" >/dev/null 2>&1 || true
+    fi
+}
+
 apply() {
     local file transition
     file=$(realpath -- "$1")
@@ -100,6 +108,7 @@ apply() {
 
     mkdir -p "$STATE_DIR"
     printf '%s\n' "$file" > "$STATE_FILE"
+    depth_sync
 
     if [ "$transition" != none ] || [ ! -f "$SDDM_DIR/current.jpg" ]; then
         sddm_sync "$file" >/dev/null 2>&1 &

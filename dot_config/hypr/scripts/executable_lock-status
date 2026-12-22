@@ -1,5 +1,5 @@
 #!/bin/sh
-# Top-right status row for hyprlock: keyboard layout, battery, wifi, power. Pango markup.
+# Top-right status row for hyprlock: keyboard layout, battery, wifi. Pango markup.
 ICON='<span font_family="Symbols Nerd Font" font_size="12pt">'
 
 kb=$(hyprctl devices 2>/dev/null | sed -n 's/^[[:space:]]*active keymap: //p' | head -n1)
@@ -9,9 +9,15 @@ case "$kb" in
     *) kb=$(printf '%s' "$kb" | cut -c1-12) ;;
 esac
 
-bat=/sys/class/power_supply/BAT1
-cap=$(cat $bat/capacity 2>/dev/null)
-st=$(cat $bat/status 2>/dev/null)
+# every BAT* there is (T480 can carry two): mean charge, "Charging" if any is
+cap='' st='' sum=0 n=0
+for bat in /sys/class/power_supply/BAT*; do
+    c=$(cat "$bat/capacity" 2>/dev/null) || continue
+    sum=$((sum + c)) n=$((n + 1))
+    s=$(cat "$bat/status" 2>/dev/null)
+    case "$s" in Charging) st=Charging ;; *) st=${st:-$s} ;; esac
+done
+[ "$n" -gt 0 ] && cap=$((sum / n))
 if [ -n "$cap" ]; then
     set -- 󰂎 󰁺 󰁻 󰁼 󰁽 󰁾 󰁿 󰂀 󰂁 󰂂 󰁹
     i=$(( cap / 10 + 1 ))
@@ -35,4 +41,4 @@ else
     wi=󰤭
 fi
 
-printf '%s  %s  %s%s</span>  %s⏻</span>' "$kb" "$batt" "$ICON" "$wi" "$ICON"
+printf '%s  %s  %s%s</span>' "$kb" "$batt" "$ICON" "$wi"

@@ -1,0 +1,3 @@
+# Not from pacman or the AUR. Run once after the dotfiles are in place:
+lock-depth setup    # lock screen: venv ~/.local/share/lock-depth (pip: onnxruntime numpy pillow fonttools), ISNet model (170 MB), "Lock Clock" font (from Roboto Flex)
+systemctl --user daemon-reload    # picks up hypridle.service.d/keep-lock.conf

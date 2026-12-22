@@ -1,0 +1,28 @@
+#!/bin/sh
+# Power buttons on the lock screen. Restart and Shut Down need a second click, 0.5 to 5 s after the first
+# (so a double-click does nothing).
+# usage: lock-power sleep|restart|shutdown|caption
+state="${XDG_RUNTIME_DIR:-/tmp}/lock-power"
+now=$(date +%s%3N)
+armed='' at=0
+[ -r "$state" ] && read -r armed at < "$state"
+age=$((now - at))
+[ "$age" -le 5000 ] || armed=''
+
+case "${1:-}" in
+    sleep) rm -f "$state"; exec systemctl suspend ;;
+    restart|shutdown)
+        if [ "$armed" != "$1" ]; then
+            echo "$1 $now" > "$state"
+        elif [ "$age" -ge 500 ]; then
+            rm -f "$state"
+            [ "$1" = restart ] && exec systemctl reboot
+            exec systemctl poweroff
+        fi ;;
+    caption)
+        case "$armed" in
+            restart) echo "Click again to restart" ;;
+            shutdown) echo "Click again to shut down" ;;
+            *) echo " " ;;
+        esac ;;
+esac
