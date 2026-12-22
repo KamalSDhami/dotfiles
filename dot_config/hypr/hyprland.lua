@@ -13,6 +13,7 @@ require("conf.animations")
 require("conf.rules")
 require("conf.keybinds")
 require("conf.vicinae")
+require("conf.clipboard")
 
 -- Generated colors override the fallback colors in conf/look.lua.
 local function optional(name)
