@@ -1,0 +1,12 @@
+singleton Store Store.qml
+singleton Weather Weather.qml
+singleton SysStats SysStats.qml
+Widgets Widgets.qml
+DesktopLayer DesktopLayer.qml
+WidgetFrame WidgetFrame.qml
+Gallery Gallery.qml
+DeskMenu DeskMenu.qml
+Ring Ring.qml
+Face Face.qml
+Glyph Glyph.qml
+MonthGrid MonthGrid.qml

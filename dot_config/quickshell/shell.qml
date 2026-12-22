@@ -6,12 +6,14 @@ import "clipboard"
 import "overview"
 import "panels"
 import "services"
+import "widgets"
 
 // macOS-style shell: top bar, Control Center, notification daemon + Notification Center,
 // wallpaper picker. Colours come from matugen (colors.json), see common/Theme.qml.
 ShellRoot {
     Clipboard {}
     IdleGuard {}
+    Widgets {}
 
     Variants {
         model: Quickshell.screens
