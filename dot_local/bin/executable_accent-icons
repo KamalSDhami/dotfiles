@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""Build a small icon theme that tints MacTahoe folders with the shell accent."""
+
+import argparse
+import colorsys
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+DEFAULT_ACCENT = "#0a84ff"
+DEFAULT_SOURCE = Path("/usr/share/icons/MacTahoe-dark/places/scalable")
+DEFAULT_DEST = Path("~/.local/share/icons/MacTahoe-accent")
+COLORS_JSON = Path("~/.config/quickshell/colors.json")
+TUNED_TARGET = Path("/usr/share/icons/MacTahoe/apps/scalable/gnome-power-manager.svg")
+
+PREFIXES = ("folder", "default-folder", "default-user", "user-")
+SKIP_VARIANTS = (
+    "-blue", "-red", "-green", "-yellow", "-orange", "-purple", "-pink",
+    "-grey", "-gray", "-black", "-brown", "-cyan", "-teal", "-magenta",
+    "-violet", "-white", "-indigo", "-deeporange", "-bluegrey",
+)
+HEX_RE = re.compile(r"#([0-9a-fA-F]{6})(?![0-9a-fA-F])")
+
+INDEX_THEME = """[Icon Theme]
+Name=MacTahoe-accent
+Comment=MacTahoe folders tinted with the shell accent
+Inherits=MacTahoe-dark,MacTahoe,hicolor,breeze-dark
+Directories=places/16,places/22,places/24,places/symbolic,places/scalable,apps/scalable
+
+[places/16]
+Size=16
+Context=Places
+Type=Fixed
+
+[places/22]
+Size=22
+Context=Places
+Type=Fixed
+
+[places/24]
+Size=24
+Context=Places
+Type=Fixed
+
+[places/symbolic]
+Size=16
+Context=Places
+MinSize=16
+MaxSize=512
+Type=Scalable
+
+[places/scalable]
+Size=64
+Context=Places
+MinSize=32
+MaxSize=512
+Type=Scalable
+
+[apps/scalable]
+Size=64
+Context=Applications
+MinSize=16
+MaxSize=512
+Type=Scalable
+"""
+
+
+def read_default_accent() -> str:
+    try:
+        data = json.loads(COLORS_JSON.expanduser().read_text(encoding="utf-8"))
+        accent = data.get("accent")
+        if isinstance(accent, str) and HEX_RE.fullmatch(accent.strip()):
+            return accent.strip()
+    except (OSError, ValueError, TypeError):
+        pass
+    return DEFAULT_ACCENT
+
+
+def hex_to_hls(hex_color: str) -> tuple[float, float, float]:
+    h = hex_color.lstrip("#")
+    r, g, b = (int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+    return colorsys.rgb_to_hls(r, g, b)
+
+
+def is_target_svg(name: str) -> bool:
+    if not name.endswith(".svg"):
+        return False
+    if not name.startswith(PREFIXES):
+        return False
+    if name.startswith("blue-"):
+        return False
+    stem = name[:-4]
+    return not any(v in stem for v in SKIP_VARIANTS)
+
+
+def recolor_svg(text: str, accent_h: float, accent_s: float) -> str:
+    def replace(match: re.Match[str]) -> str:
+        raw = match.group(1)
+        r, g, b = (int(raw[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+        h, l, s = colorsys.rgb_to_hls(r, g, b)
+        deg = h * 360.0
+        if 185.0 <= deg <= 225.0 and s > 0.3:
+            new_s = min(1.0, s * accent_s / 0.7)
+            nr, ng, nb = colorsys.hls_to_rgb(accent_h, l, new_s)
+            ri = max(0, min(255, round(nr * 255)))
+            gi = max(0, min(255, round(ng * 255)))
+            bi = max(0, min(255, round(nb * 255)))
+            return f"#{ri:02x}{gi:02x}{bi:02x}"
+        return match.group(0)
+
+    return HEX_RE.sub(replace, text)
+
+
+def build_theme(tmp_dir: Path, source: Path, accent: str) -> None:
+    accent_h, _, accent_s = hex_to_hls(accent)
+    (tmp_dir / "index.theme").write_text(INDEX_THEME, encoding="utf-8")
+
+    places_dir = tmp_dir / "places" / "scalable"
+    apps_dir = tmp_dir / "apps" / "scalable"
+    places_dir.mkdir(parents=True, exist_ok=True)
+    apps_dir.mkdir(parents=True, exist_ok=True)
+
+    recolored: dict[Path, Path] = {}
+    entries = list(source.iterdir())
+
+    for entry in entries:
+        if entry.is_symlink() or not entry.is_file():
+            continue
+        if not is_target_svg(entry.name):
+            continue
+        try:
+            text = entry.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        updated = recolor_svg(text, accent_h, accent_s)
+        if updated != text:
+            out_file = places_dir / entry.name
+            out_file.write_text(updated, encoding="utf-8")
+            recolored[entry.resolve()] = out_file
+
+    for entry in entries:
+        link_path = places_dir / entry.name
+        if link_path.exists() or not entry.exists():
+            continue
+        resolved = entry.resolve()
+        target_out = recolored.get(resolved)
+        link_path.symlink_to(os.path.relpath(target_out, places_dir) if target_out else resolved)
+
+    for small in ("16", "22", "24", "symbolic"):
+        if (source.parent / small).is_dir():
+            (tmp_dir / "places" / small).symlink_to(source.parent / small)
+
+    if TUNED_TARGET.exists():
+        (apps_dir / "tuned.svg").symlink_to(TUNED_TARGET)
+
+
+def swap_into_place(tmp_dir: Path, dest: Path) -> None:
+    if dest.exists() or dest.is_symlink():
+        if not dest.is_dir() or not (dest / "index.theme").exists():
+            raise RuntimeError(f"Refusing to replace {dest}: missing index.theme")
+        old_dir = dest.parent / f".{dest.name}.old.{os.getpid()}"
+        if old_dir.exists():
+            shutil.rmtree(old_dir)
+        dest.rename(old_dir)
+        try:
+            tmp_dir.rename(dest)
+        except Exception:
+            old_dir.rename(dest)
+            raise
+        shutil.rmtree(old_dir, ignore_errors=True)
+    else:
+        tmp_dir.rename(dest)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Build MacTahoe-accent icon theme.")
+    parser.add_argument("--accent", default=None, help="Accent color as #rrggbb")
+    parser.add_argument("--source", default=str(DEFAULT_SOURCE), help="Source places/scalable directory")
+    parser.add_argument("--dest", default=str(DEFAULT_DEST), help="Destination icon theme directory")
+    args = parser.parse_args()
+
+    source = Path(args.source).expanduser()
+    if not source.exists():
+        return 0
+
+    accent = args.accent if args.accent is not None else read_default_accent()
+    if not HEX_RE.fullmatch(accent):
+        print(f"Invalid accent color: {accent}", file=sys.stderr)
+        return 1
+
+    dest = Path(args.dest).expanduser()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp_dir = Path(tempfile.mkdtemp(prefix=f".{dest.name}.tmp.", dir=dest.parent))
+    try:
+        os.chmod(tmp_dir, 0o755)
+        build_theme(tmp_dir, source, accent)
+        swap_into_place(tmp_dir, dest)
+    except Exception as exc:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+        print(f"accent-icons: {exc}", file=sys.stderr)
+        return 1
+
+    is_default_dest = dest.resolve() == DEFAULT_DEST.expanduser().resolve()
+    if is_default_dest:
+        kcache = Path.home() / ".cache" / "icon-cache.kcache"
+        try:
+            kcache.unlink(missing_ok=True)
+        except OSError:
+            pass
+        try:
+            subprocess.run(
+                [
+                    "dbus-send",
+                    "--session",
+                    "--type=signal",
+                    "/KIconLoader",
+                    "org.kde.KIconLoader.iconChanged",
+                    "int32:0",
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+        except OSError:
+            pass
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

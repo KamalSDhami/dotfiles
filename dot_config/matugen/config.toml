@@ -21,6 +21,7 @@ post_hook = "vicinae theme set matugen || true"
 [templates.quickshell]
 input_path = "~/.config/matugen/templates/quickshell-colors.json"
 output_path = "~/.config/quickshell/colors.json"
+post_hook = "~/.local/bin/accent-icons || true"
 
 [templates.hyprlock]
 input_path = "~/.config/matugen/templates/hyprlock-colors.conf"

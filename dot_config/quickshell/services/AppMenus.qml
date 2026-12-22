@@ -14,6 +14,7 @@ Singleton {
     readonly property string dir: Quickshell.env("HOME") + "/.config/quickshell/appmenus"
     property var profiles: ({})
     readonly property var profile: {
+        if (!Win.has) return lookup("_desktop")
         const base = lookup(Win.cls)
         if (!real || !Win.xwayland || real.pid !== Win.pid || !real.menus || real.menus.length === 0) return base
         const menus = real.menus.slice()

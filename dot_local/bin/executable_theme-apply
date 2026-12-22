@@ -4,7 +4,8 @@
 set -u
 S=org.gnome.desktop.interface
 gsettings set $S gtk-theme 'adw-gtk3-dark'
-gsettings set $S icon-theme 'MacTahoe-dark'
+"$HOME/.local/bin/accent-icons" || true
+gsettings set $S icon-theme 'MacTahoe-accent'
 gsettings set $S cursor-theme 'MacTahoe-cursors'
 gsettings set $S cursor-size 24
 gsettings set $S font-name 'Inter 10'

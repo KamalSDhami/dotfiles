@@ -28,7 +28,7 @@ Row {
         Component.onCompleted: Ui.batteryButton = this
         Row {
             height: parent.height
-            spacing: 3
+            spacing: 5
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 height: parent.height
@@ -38,11 +38,10 @@ Row {
                 font.features: ({ "tnum": 1 })
                 color: Sys.batteryPercent <= 15 && !Sys.charging ? Theme.error : Theme.fg
             }
-            Icon {
+            BatteryGlyph {
                 anchors.verticalCenter: parent.verticalCenter
-                name: Sys.batteryGlyph
-                size: 18
-                bold: true
+                percent: Sys.batteryPercent
+                charging: Sys.charging
                 color: Sys.batteryPercent <= 15 && !Sys.charging ? Theme.error : Theme.fg
             }
         }

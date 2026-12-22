@@ -6,4 +6,5 @@ ClockButton ClockButton.qml
 BarButton BarButton.qml
 MenuTitle MenuTitle.qml
 StatusGlyph StatusGlyph.qml
+BatteryGlyph BatteryGlyph.qml
 AutoHide AutoHide.qml

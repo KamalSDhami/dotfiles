@@ -4,6 +4,7 @@ The menu bar changes with the focused window. Each app gets one file here, named
 
 Find the class: `hyprctl clients | grep class` (or `hyprctl activewindow`). Matching ignores case.
 `_generic.json` is used when no file matches.
+`_desktop.json` is the Finder menu shown when no window is on screen.
 
 ## Add a profile for a new app
 

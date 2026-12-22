@@ -17,6 +17,7 @@ PanelWindow {
     property real anchorX: -1
     property bool fromLeft: false
     property real panelX: 0
+    property real topGap: 6
     property bool quick: false
     property var escapeAction: () => Ui.close()
     signal keyPressed(var event)
@@ -59,9 +60,9 @@ PanelWindow {
             id: panel
             width: win.panelWidth
             height: win.panelHeight
-            y: 6
+            y: win.topGap
             x: win.anchorX >= 0 ? Math.max(8, Math.min(win.width - width - 8, win.anchorX - width / 2))
-             : win.fromLeft ? Math.max(8, Math.min(win.width - width - 8, win.panelX)) : win.width - width - win.panelMargin
+             : win.fromLeft ? Math.max(6, Math.min(win.width - width - 8, win.panelX)) : win.width - width - win.panelMargin
             opacity: win.reveal
             readonly property real grow: win.quick || Theme.reduceMotion ? 1 : 0.96 + 0.04 * win.reveal
             transform: [

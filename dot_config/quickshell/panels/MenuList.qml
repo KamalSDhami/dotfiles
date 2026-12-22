@@ -19,6 +19,7 @@ Glass {
     FontMetrics { id: fm; font.family: Theme.fontFamily; font.pixelSize: 13 }
     FontMetrics { id: fmS; font.family: Theme.fontFamily; font.pixelSize: 12 }
 
+    readonly property real textInset: model.some(it => !!it.checked) ? 22 : 10
     readonly property real contentWidth: {
         let w = 0
         for (const it of model) {
@@ -27,7 +28,7 @@ Glass {
             const s = it.shortcut ? 28 + fmS.advanceWidth(it.shortcut) : (it.sub ? 24 : 0)
             w = Math.max(w, l + s)
         }
-        return Math.ceil(w) + 16 + 22 + 14
+        return Math.ceil(w) + textInset + 26
     }
     readonly property real contentHeight: {
         let h = 10
@@ -97,8 +98,8 @@ Glass {
                 }
                 Label {
                     visible: !row.sep
-                    x: 22
-                    width: parent.width - 22 - (row.modelData.shortcut ? 0 : 22)
+                    x: root.textInset
+                    width: parent.width - root.textInset - (row.modelData.shortcut ? 0 : row.modelData.sub ? 22 : 10)
                     height: parent.height
                     text: row.modelData.label || ""
                     elide: Text.ElideRight
@@ -107,7 +108,7 @@ Glass {
                 Label {
                     visible: !row.sep && !!row.modelData.shortcut
                     anchors.right: parent.right
-                    anchors.rightMargin: 9
+                    anchors.rightMargin: 10
                     height: parent.height
                     text: row.modelData.shortcut || ""
                     font.pixelSize: 12

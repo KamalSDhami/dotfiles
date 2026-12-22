@@ -9,10 +9,9 @@ Singleton {
     id: root
 
     // Bar titles: logo, the bold app menu, then the focused app's profile menus (File, Edit, View...).
-    // With nothing focused the bar offers the workspace menu instead.
+    // With nothing focused the bar uses the desktop (Finder) profile.
     readonly property var titles: {
         const out = [{ id: "logo" }, { id: "app" }]
-        if (!Win.has) { out.push({ id: "go", text: "Go" }); return out }
         const menus = AppMenus.profile.menus || []
         for (let i = 0; i < menus.length; i++) out.push({ id: "m" + i, text: menus[i].title || "" })
         return out
@@ -104,9 +103,13 @@ Singleton {
     function app() {
         const n = Win.appName
         if (!Win.has) return [
-            item("Notifications", () => Ui.show("notifications"), { icon: "bell", shortcut: "⌘N" }),
-            item("Control Center", () => Ui.show("control"), { icon: "sliders-horizontal", shortcut: "⌘C" }),
-            item("Change Wallpaper…", () => Ui.show("wallpaper"), { icon: "image", shortcut: "⌘W" })
+            item("Settings…", () => Ui.show("control")),
+            sep(),
+            item("Notification Center", () => Ui.show("notifications"), { shortcut: "⌘N" }),
+            item("Control Center", () => Ui.show("control"), { shortcut: "⌘C" }),
+            item("Change Wallpaper…", () => Ui.show("wallpaper"), { shortcut: "⌘W" }),
+            sep(),
+            item("Show Hidden Windows", () => Win.toggleScratchpad(), { shortcut: "⌘S" })
         ]
         const out = [item("About " + n, () => aboutApp())]
         const prefs = profileAction("settings")

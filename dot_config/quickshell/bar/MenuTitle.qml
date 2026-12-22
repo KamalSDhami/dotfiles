@@ -9,9 +9,11 @@ BarButton {
     property alias text: label.text
     property bool bold: false
     property bool logo: false
-    readonly property real menuX: root.mapToItem(null, 0, 0).x - 2
+    readonly property real menuX: (parent ? parent.x : 0) + x
     active: Ui.open === "menu" && Ui.menu === menuId
     padding: logo ? 9 : 9
+
+    Binding { target: Ui; property: "menuX"; value: root.menuX; when: root.active; restoreMode: Binding.RestoreNone }
 
     onClicked: Ui.toggleMenu(menuId, menuX)
     onHoveredChanged: if (hovered) Ui.switchMenu(menuId, menuX)

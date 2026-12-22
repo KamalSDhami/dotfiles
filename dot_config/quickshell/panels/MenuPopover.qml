@@ -10,6 +10,7 @@ PanelOverlay {
     name: "menu"
     fromLeft: true
     quick: true
+    topGap: 2
     panelX: Ui.menuX
     panelWidth: list.implicitWidth
     panelHeight: list.implicitHeight

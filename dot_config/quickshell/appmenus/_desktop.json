@@ -1,0 +1,53 @@
+{
+  "menus": [
+    { "title": "File", "items": [
+      {"label": "New Finder Window", "run": "dolphin --new-window", "hint": "⌘E"},
+      {"label": "New Terminal Window", "run": "kitty", "hint": "⌘↩"},
+      "-",
+      {"label": "Find…", "run": "vicinae toggle", "hint": "⌘Space"}
+    ] },
+    { "title": "Edit", "items": [
+      {"label": "Undo", "disabled": true},
+      {"label": "Redo", "disabled": true},
+      "-",
+      {"label": "Cut", "disabled": true},
+      {"label": "Copy", "disabled": true},
+      {"label": "Paste", "disabled": true},
+      {"label": "Select All", "disabled": true},
+      "-",
+      {"label": "Show Clipboard History", "run": "vicinae vicinae://launch/clipboard/history", "hint": "⌘V"}
+    ] },
+    { "title": "View", "items": [
+      {"label": "Mission Control", "run": "qs ipc call overview toggle", "hint": "⌘⇥"},
+      {"label": "Notification Center", "run": "qs ipc call notifications toggle", "hint": "⌘N"},
+      {"label": "Control Center", "run": "qs ipc call control toggle", "hint": "⌘C"},
+      "-",
+      {"label": "Change Wallpaper…", "run": "~/.local/bin/wallpaper pick", "hint": "⌘W"},
+      {"label": "Shuffle Wallpaper", "run": "~/.local/bin/wallpaper random", "hint": "⇧⌘W"}
+    ] },
+    { "title": "Go", "items": [
+      {"label": "Home", "run": "dolphin --new-window ~"},
+      {"label": "Documents", "run": "dolphin --new-window ~/Documents"},
+      {"label": "Desktop", "run": "dolphin --new-window ~/Desktop"},
+      {"label": "Downloads", "run": "dolphin --new-window ~/Downloads"},
+      {"label": "Pictures", "run": "dolphin --new-window ~/Pictures"},
+      "-",
+      {"label": "Computer", "run": "dolphin --new-window /"},
+      {"label": "Trash", "run": "dolphin --new-window trash:/"},
+      {"label": "Applications", "run": "vicinae toggle"},
+      "-",
+      {"label": "Workspace", "sub": [
+        {"builtin": "go"}
+      ]}
+    ] },
+    { "title": "Window", "items": [
+      {"builtin": "window"},
+      "-",
+      {"label": "Show Hidden Windows", "dispatch": "hl.dsp.workspace.toggle_special(\"magic\")", "hint": "⌘S"}
+    ] },
+    { "title": "Help", "items": [
+      {"label": "About This PC", "run": "qs ipc call about toggle"},
+      {"label": "Hyprland Wiki", "run": "xdg-open https://wiki.hypr.land"}
+    ] }
+  ]
+}

@@ -6,7 +6,12 @@ import Quickshell.Hyprland
 // The focused window as the menu bar sees it, plus the actions the app menu offers.
 Singleton {
     id: root
-    readonly property var top: Hyprland.activeToplevel
+    property string special: ""
+    Connections { target: Hyprland; function onRawEvent(e) { if (e.name === "activespecial") root.special = e.data.split(",")[0] } }
+    // activeToplevel is null until the first focus event after the shell starts
+    readonly property var focused: Hyprland.activeToplevel || Hyprland.toplevels.values.find(t => t.lastIpcObject && t.lastIpcObject.focusHistoryID === 0) || null
+    function onScreen(t) { if (!t) return false; if (t.lastIpcObject && t.lastIpcObject.pinned) return true; const w = t.workspace; return !!w && (w === Hyprland.focusedWorkspace || w.name === root.special) }
+    readonly property var top: onScreen(focused) ? focused : null
     readonly property var ipc: top && top.lastIpcObject ? top.lastIpcObject : null
     readonly property bool has: top !== null
     readonly property string cls: (ipc && ipc.class) ? ipc.class : (top && top.wayland ? top.wayland.appId : "")
@@ -19,7 +24,7 @@ Singleton {
     readonly property int workspaceId: ipc && ipc.workspace ? ipc.workspace.id : 0
 
     readonly property string appName: {
-        if (!has) return "Desktop"
+        if (!has) return "Finder"
         const prof = AppMenus.profile
         if (prof && !prof.generic && prof.name) return prof.name
         if (!cls) return (top && top.title) || "Desktop"
