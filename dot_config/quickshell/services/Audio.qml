@@ -17,7 +17,11 @@ Singleton {
         return "speaker-high"
     }
 
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
+    readonly property var source: Pipewire.defaultAudioSource
+    readonly property real micVolume: source && source.audio ? source.audio.volume : 0
+    readonly property bool micMuted: source && source.audio ? source.audio.muted : false
+
+    PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
 
     function setVolume(v) {
         if (!sink || !sink.audio) return

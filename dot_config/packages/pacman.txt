@@ -50,3 +50,4 @@ kded                        # KDE daemon, used by KIO (kept after plasma removal
 kde-cli-tools               # kioclient, kde-open (kept after plasma removal)
 kio-fuse                    # open remote files from Dolphin (kept after plasma removal)
 satty                       # screenshot annotation editor, "Edit" action of ~/.local/bin/screenshot
+python-gobject               # quickshell appmenu bridge: reads real menus of XWayland apps (scripts/appmenu-bridge.py)

@@ -1,0 +1,21 @@
+{
+  "name": "Vicinae",
+  "settings": {"keys": "CTRL+comma"},
+  "menus": [
+    { "title": "Edit", "items": [
+      {"label": "Undo", "keys": "CTRL+Z"},
+      {"label": "Redo", "keys": "CTRL+SHIFT+Z"},
+      "-",
+      {"label": "Cut", "keys": "CTRL+X"},
+      {"label": "Copy", "keys": "CTRL+C"},
+      {"label": "Paste", "keys": "CTRL+V"},
+      {"label": "Select All", "keys": "CTRL+A"}
+    ] },
+    { "title": "Window", "items": [
+      {"builtin": "window"}
+    ] },
+    { "title": "Help", "items": [
+      {"label": "Vicinae Documentation", "run": ["xdg-open", "https://docs.vicinae.com"]}
+    ] }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "name": "Dolphin",
+  "match": ["dolphin"],
+  "about": {"run": ["xdg-open", "https://apps.kde.org/dolphin/"]},
+  "settings": {"keys": "CTRL+SHIFT+comma"},
+  "menus": [
+    { "title": "File", "items": [
+      {"label": "New Window", "keys": "CTRL+N"},
+      {"label": "New Tab", "keys": "CTRL+T"},
+      {"label": "New Folder…", "keys": "F10"},
+      "-",
+      {"label": "Open in New Tab", "keys": "CTRL+Return"},
+      "-",
+      {"label": "Close Tab", "keys": "CTRL+W"},
+      {"label": "Quit", "keys": "CTRL+Q"}
+    ] },
+    { "title": "Edit", "items": [
+      {"label": "Undo", "keys": "CTRL+Z"},
+      "-",
+      {"label": "Cut", "keys": "CTRL+X"},
+      {"label": "Copy", "keys": "CTRL+C"},
+      {"label": "Paste", "keys": "CTRL+V"},
+      "-",
+      {"label": "Select All", "keys": "CTRL+A"},
+      {"label": "Invert Selection", "keys": "CTRL+SHIFT+A"},
+      "-",
+      {"label": "Rename…", "keys": "F2"},
+      {"label": "Duplicate Here", "keys": "CTRL+D"},
+      {"label": "Move to Trash", "keys": "Delete"},
+      {"label": "Delete", "keys": "SHIFT+Delete"},
+      "-",
+      {"label": "Find…", "keys": "CTRL+F"},
+      {"label": "Properties", "keys": "ALT+Return"}
+    ] },
+    { "title": "View", "items": [
+      {"label": "Icons", "keys": "CTRL+1"},
+      {"label": "Compact", "keys": "CTRL+2"},
+      {"label": "Details", "keys": "CTRL+3"},
+      "-",
+      {"label": "Zoom In", "keys": "CTRL+plus"},
+      {"label": "Zoom Out", "keys": "CTRL+minus"},
+      {"label": "Reset Zoom", "keys": "CTRL+0"},
+      "-",
+      {"label": "Show Hidden Files", "keys": "ALT+period"},
+      {"label": "Split View", "keys": "F3"},
+      {"label": "Reload", "keys": "F5"},
+      "-",
+      {"label": "Show Places Panel", "keys": "F9"},
+      {"label": "Show Information Panel", "keys": "F11"},
+      {"label": "Show Terminal Panel", "keys": "F4"}
+    ] },
+    { "title": "Go", "items": [
+      {"label": "Back", "keys": "ALT+Left"},
+      {"label": "Forward", "keys": "ALT+Right"},
+      {"label": "Enclosing Folder", "keys": "ALT+Up"},
+      {"label": "Home", "keys": "ALT+Home"},
+      "-",
+      {"label": "Edit Location", "keys": "CTRL+L"},
+      {"label": "Downloads", "run": "dolphin ~/Downloads"},
+      {"label": "Documents", "run": "dolphin ~/Documents"},
+      {"label": "Pictures", "run": "dolphin ~/Pictures"}
+    ] },
+    { "title": "Window", "items": [
+      {"label": "Next Tab", "keys": "CTRL+Tab"},
+      {"label": "Previous Tab", "keys": "CTRL+SHIFT+Tab"},
+      "-",
+      {"builtin": "window"}
+    ] },
+    { "title": "Help", "items": [
+      {"label": "Dolphin Handbook", "keys": "F1"},
+      {"label": "What's This?", "keys": "SHIFT+F1"}
+    ] }
+  ]
+}

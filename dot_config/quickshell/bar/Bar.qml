@@ -28,9 +28,16 @@ PanelWindow {
         spacing: 0
 
         MenuTitle { anchors.verticalCenter: parent.verticalCenter; menuId: "logo"; logo: true }
-        MenuTitle { anchors.verticalCenter: parent.verticalCenter; menuId: "app"; text: Win.appName; bold: true }
-        MenuTitle { anchors.verticalCenter: parent.verticalCenter; menuId: "window"; text: "Window" }
-        MenuTitle { anchors.verticalCenter: parent.verticalCenter; menuId: "go"; text: "Go" }
+        Repeater {
+            model: Menus.titles.filter(t => t.id !== "logo")
+            delegate: MenuTitle {
+                required property var modelData
+                anchors.verticalCenter: parent.verticalCenter
+                menuId: modelData.id
+                bold: modelData.id === "app"
+                text: modelData.id === "app" ? Win.appName : (modelData.text || "")
+            }
+        }
     }
 
     Workspaces {

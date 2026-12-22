@@ -22,6 +22,7 @@ ShellRoot {
             WallpaperPicker { screen: modelData }
             PowerMenu { screen: modelData }
             AboutPanel { screen: modelData }
+            OsdPanel { screen: modelData }
         }
     }
 
@@ -43,6 +44,7 @@ ShellRoot {
     IpcHandler {
         target: "menu"
         function open(id: string): void { Ui.toggleMenu(id, id === "logo" ? 6 : id === "app" ? 40 : 160) }
+        function list(): string { return JSON.stringify(Menus.titles) }
         function close(): void { Ui.close() }
     }
     IpcHandler {

@@ -6,8 +6,10 @@ singleton Notifs Notifs.qml
 singleton Wallpapers Wallpapers.qml
 singleton Win Win.qml
 singleton Power Power.qml
+singleton AppMenus AppMenus.qml
 singleton Menus Menus.qml
 singleton Wifi Wifi.qml
 singleton Sound Sound.qml
 singleton BtPair BtPair.qml
 singleton Profiles Profiles.qml
+singleton Osd Osd.qml

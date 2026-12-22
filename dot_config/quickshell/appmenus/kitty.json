@@ -1,0 +1,53 @@
+{
+  "name": "kitty",
+  "about": {"run": ["xdg-open", "https://sw.kovidgoyal.net/kitty/"]},
+  "settings": {"keys": "CTRL+SHIFT+F2"},
+  "menus": [
+    { "title": "Shell", "items": [
+      {"label": "New OS Window", "keys": "CTRL+SHIFT+N"},
+      {"label": "New Tab", "keys": "CTRL+SHIFT+T"},
+      {"label": "New Split", "keys": "CTRL+SHIFT+Return"},
+      "-",
+      {"label": "Close Split", "keys": "CTRL+SHIFT+W"},
+      {"label": "Close Tab", "keys": "CTRL+SHIFT+Q"}
+    ] },
+    { "title": "Edit", "items": [
+      {"label": "Copy", "keys": "CTRL+SHIFT+C"},
+      {"label": "Paste", "keys": "CTRL+SHIFT+V"},
+      {"label": "Paste from Selection", "keys": "SHIFT+Insert"},
+      "-",
+      {"label": "Show Scrollback", "keys": "CTRL+SHIFT+H"},
+      {"label": "Last Command Output", "keys": "CTRL+SHIFT+G"},
+      "-",
+      {"label": "Reset Terminal", "keys": "CTRL+SHIFT+Delete"}
+    ] },
+    { "title": "View", "items": [
+      {"label": "Increase Font Size", "keys": "CTRL+SHIFT+equal"},
+      {"label": "Decrease Font Size", "keys": "CTRL+SHIFT+minus"},
+      {"label": "Reset Font Size", "keys": "CTRL+SHIFT+BackSpace"},
+      "-",
+      {"label": "Enter Full Screen", "keys": "F11"},
+      {"label": "Next Layout", "keys": "CTRL+SHIFT+L"},
+      "-",
+      {"label": "Reload Config", "keys": "CTRL+SHIFT+F5"}
+    ] },
+    { "title": "Tab", "items": [
+      {"label": "Next Tab", "keys": "CTRL+SHIFT+Right"},
+      {"label": "Previous Tab", "keys": "CTRL+SHIFT+Left"},
+      "-",
+      {"label": "Move Tab Forward", "keys": "CTRL+SHIFT+period"},
+      {"label": "Move Tab Backward", "keys": "CTRL+SHIFT+comma"},
+      {"label": "Set Tab Title…", "keys": "CTRL+SHIFT+ALT+T"}
+    ] },
+    { "title": "Window", "items": [
+      {"label": "Next Split", "keys": "CTRL+SHIFT+bracketright"},
+      {"label": "Previous Split", "keys": "CTRL+SHIFT+bracketleft"},
+      "-",
+      {"builtin": "window"}
+    ] },
+    { "title": "Help", "items": [
+      {"label": "kitty Documentation", "run": ["xdg-open", "https://sw.kovidgoyal.net/kitty/"]},
+      {"label": "Keyboard Shortcuts", "run": ["xdg-open", "https://sw.kovidgoyal.net/kitty/conf/#shortcuts"]}
+    ] }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "name": "Brave",
+  "about": {"run": ["brave-origin", "brave://settings/help"]},
+  "settings": {"run": ["brave-origin", "brave://settings"]},
+  "menus": [
+    { "title": "File", "items": [
+      {"label": "New Tab", "keys": "CTRL+T"},
+      {"label": "New Window", "keys": "CTRL+N"},
+      {"label": "New Private Window", "keys": "CTRL+SHIFT+N"},
+      {"label": "Reopen Closed Tab", "keys": "CTRL+SHIFT+T"},
+      {"label": "Open Location…", "keys": "CTRL+L"},
+      {"label": "Open File…", "keys": "CTRL+O"},
+      "-",
+      {"label": "Close Tab", "keys": "CTRL+W"},
+      {"label": "Close Window", "keys": "CTRL+SHIFT+W"},
+      "-",
+      {"label": "Save Page As…", "keys": "CTRL+S"},
+      {"label": "Print…", "keys": "CTRL+P"}
+    ] },
+    { "title": "Edit", "items": [
+      {"label": "Undo", "keys": "CTRL+Z"},
+      {"label": "Redo", "keys": "CTRL+SHIFT+Z"},
+      "-",
+      {"label": "Cut", "keys": "CTRL+X"},
+      {"label": "Copy", "keys": "CTRL+C"},
+      {"label": "Paste", "keys": "CTRL+V"},
+      {"label": "Paste and Match Style", "keys": "CTRL+SHIFT+V"},
+      {"label": "Select All", "keys": "CTRL+A"},
+      "-",
+      {"label": "Find…", "keys": "CTRL+F"},
+      {"label": "Find Next", "keys": "CTRL+G"},
+      {"label": "Find Previous", "keys": "CTRL+SHIFT+G"}
+    ] },
+    { "title": "View", "items": [
+      {"label": "Always Show Bookmarks Bar", "keys": "CTRL+SHIFT+B"},
+      "-",
+      {"label": "Stop", "keys": "Escape"},
+      {"label": "Reload This Page", "keys": "CTRL+R"},
+      {"label": "Hard Reload", "keys": "CTRL+SHIFT+R"},
+      "-",
+      {"label": "Enter Full Screen", "keys": "F11"},
+      {"label": "Actual Size", "keys": "CTRL+0"},
+      {"label": "Zoom In", "keys": "CTRL+plus"},
+      {"label": "Zoom Out", "keys": "CTRL+minus"},
+      "-",
+      {"label": "View Source", "keys": "CTRL+U"},
+      {"label": "Developer Tools", "keys": "CTRL+SHIFT+I"},
+      {"label": "JavaScript Console", "keys": "CTRL+SHIFT+J"}
+    ] },
+    { "title": "History", "items": [
+      {"label": "Back", "keys": "ALT+Left"},
+      {"label": "Forward", "keys": "ALT+Right"},
+      {"label": "Home", "keys": "ALT+Home"},
+      "-",
+      {"label": "Reopen Closed Tab", "keys": "CTRL+SHIFT+T"},
+      {"label": "Show Full History", "keys": "CTRL+H"},
+      {"label": "Clear Browsing Data…", "run": ["brave-origin", "brave://settings/clearBrowserData"]}
+    ] },
+    { "title": "Bookmarks", "items": [
+      {"label": "Bookmark This Tab…", "keys": "CTRL+D"},
+      {"label": "Bookmark All Tabs…", "keys": "CTRL+SHIFT+D"},
+      "-",
+      {"label": "Bookmark Manager", "keys": "CTRL+SHIFT+O"}
+    ] },
+    { "title": "Tab", "items": [
+      {"label": "Next Tab", "keys": "CTRL+Tab"},
+      {"label": "Previous Tab", "keys": "CTRL+SHIFT+Tab"},
+      "-",
+      {"label": "Select Tab 1", "keys": "CTRL+1"},
+      {"label": "Select Tab 2", "keys": "CTRL+2"},
+      {"label": "Select Tab 3", "keys": "CTRL+3"},
+      {"label": "Select Last Tab", "keys": "CTRL+9"},
+      "-",
+      {"label": "Search Tabs…", "keys": "CTRL+SHIFT+A"}
+    ] },
+    { "title": "Window", "items": [
+      {"label": "Task Manager", "keys": "SHIFT+Escape"},
+      "-",
+      {"builtin": "window"}
+    ] },
+    { "title": "Help", "items": [
+      {"label": "Brave Help", "keys": "F1"}
+    ] }
+  ]
+}

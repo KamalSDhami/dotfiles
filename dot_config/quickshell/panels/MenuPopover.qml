@@ -15,7 +15,12 @@ PanelOverlay {
     panelHeight: list.implicitHeight
 
     readonly property var order: Menus.titles.map(t => t.id)
-    onActiveChanged: if (active) { Hyprland.refreshToplevels(); list.cursor = -1; list.subIndex = -1 }
+    onActiveChanged: if (active) { Hyprland.refreshToplevels(); AppMenus.reload(); list.cursor = -1; list.subIndex = -1 }
+
+    Connections {
+        target: Menus
+        function onTitlesChanged() { if (Ui.open === "menu" && win.order.indexOf(Ui.menu) < 0) Ui.close() }
+    }
 
     function shift(dir) {
         const i = order.indexOf(Ui.menu)

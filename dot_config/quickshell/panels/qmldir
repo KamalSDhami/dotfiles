@@ -22,3 +22,4 @@ ModalOverlay ModalOverlay.qml
 PowerMenu PowerMenu.qml
 AboutPanel AboutPanel.qml
 BatteryMenu BatteryMenu.qml
+OsdPanel OsdPanel.qml

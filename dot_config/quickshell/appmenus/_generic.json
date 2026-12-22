@@ -1,0 +1,40 @@
+{
+  "menus": [
+    { "title": "File", "items": [
+      {"label": "New Window", "keys": "CTRL+N"},
+      {"label": "New Tab", "keys": "CTRL+T"},
+      "-",
+      {"label": "Open…", "keys": "CTRL+O"},
+      {"label": "Save", "keys": "CTRL+S"},
+      {"label": "Print…", "keys": "CTRL+P"},
+      "-",
+      {"label": "Close Window", "keys": "CTRL+W"}
+    ] },
+    { "title": "Edit", "items": [
+      {"label": "Undo", "keys": "CTRL+Z"},
+      {"label": "Redo", "keys": "CTRL+SHIFT+Z"},
+      "-",
+      {"label": "Cut", "keys": "CTRL+X"},
+      {"label": "Copy", "keys": "CTRL+C"},
+      {"label": "Paste", "keys": "CTRL+V"},
+      {"label": "Select All", "keys": "CTRL+A"},
+      "-",
+      {"label": "Find…", "keys": "CTRL+F"}
+    ] },
+    { "title": "View", "items": [
+      {"label": "Enter Full Screen", "keys": "F11"},
+      "-",
+      {"label": "Zoom In", "keys": "CTRL+plus"},
+      {"label": "Zoom Out", "keys": "CTRL+minus"},
+      {"label": "Actual Size", "keys": "CTRL+0"},
+      "-",
+      {"label": "Reload", "keys": "CTRL+R"}
+    ] },
+    { "title": "Window", "items": [
+      {"builtin": "window"}
+    ] },
+    { "title": "Help", "items": [
+      {"label": "Help", "keys": "F1"}
+    ] }
+  ]
+}

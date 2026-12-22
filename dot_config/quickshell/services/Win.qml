@@ -10,6 +10,8 @@ Singleton {
     readonly property var ipc: top && top.lastIpcObject ? top.lastIpcObject : null
     readonly property bool has: top !== null
     readonly property string cls: (ipc && ipc.class) ? ipc.class : (top && top.wayland ? top.wayland.appId : "")
+    readonly property string address: ipc ? (ipc.address || "") : ""
+    readonly property bool xwayland: ipc ? !!ipc.xwayland : false
     readonly property int pid: ipc ? (ipc.pid || 0) : 0
     readonly property bool floating: ipc ? !!ipc.floating : false
     readonly property bool fullscreen: ipc ? ipc.fullscreen > 0 : false
@@ -18,6 +20,8 @@ Singleton {
 
     readonly property string appName: {
         if (!has) return "Desktop"
+        const prof = AppMenus.profile
+        if (prof && !prof.generic && prof.name) return prof.name
         if (!cls) return (top && top.title) || "Desktop"
         const ready = DesktopEntries.applications.values.length
         const e = ready > 0 ? DesktopEntries.heuristicLookup(cls) : null
@@ -27,6 +31,7 @@ Singleton {
     }
 
     function dispatch(s) { Hyprland.dispatch(s) }
+    function minimize() { moveToScratchpad() }
     function toggleFullscreen() { dispatch('hl.dsp.window.fullscreen({ action = "toggle" })') }
     function toggleFloat() { dispatch('hl.dsp.window.float({ action = "toggle" })') }
     function togglePin() { dispatch('hl.dsp.window.pin({ action = "toggle" })') }
