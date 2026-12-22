@@ -31,26 +31,28 @@ Item {
         return (d > 0 ? "+" : "−") + h + (m ? ":" + String(m).padStart(2, "0") : "") + " h"
     }
 
-    Face {
+    Column {
         visible: !root.world
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: 12
-        width: 112
-        time: clock.date
-    }
-    Label {
-        visible: !root.world
-        width: parent.width; y: 128
-        horizontalAlignment: Text.AlignHCenter
-        text: Store.location.name
-        font.pixelSize: 11
-        color: Theme.fgDim
-        elide: Text.ElideRight
+        anchors.centerIn: parent
+        spacing: 6
+        Face {
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(root.width, root.height) - 40
+            time: clock.date
+        }
+        Label {
+            width: root.width - 16
+            horizontalAlignment: Text.AlignHCenter
+            text: Store.location.name
+            font.pixelSize: 11
+            color: Theme.fgDim
+            elide: Text.ElideRight
+        }
     }
 
     Row {
         visible: root.world
-        x: 8; y: 24
+        x: 8; anchors.verticalCenter: parent.verticalCenter
         Repeater {
             model: root.world ? [{ name: Store.location.name, local: true }].concat(Store.cities.slice(0, 3)) : []
             Column {

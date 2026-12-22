@@ -29,8 +29,27 @@ PanelWindow {
 
     // where a dragged widget would land: { col, row, size, ok }
     property var ghost: null
-    readonly property int originX: Math.max(Store.margin, Math.round((width - (Store.cols * Store.pitch - Store.gap)) / 2))
-    readonly property int originY: Store.margin
+    readonly property real pitchX: (width - 2 * Store.margin + Store.gap) / Store.cols
+    readonly property real pitchY: (height - 2 * Store.margin + Store.gap) / Store.rows
+    // cell edges are rounded one by one, so the last column and row end exactly on the margin
+    function colX(c) { return Math.round(Store.margin + c * pitchX) }
+    function rowY(r) { return Math.round(Store.margin + r * pitchY) }
+    function spanW(c, n) { return colX(c + n) - Store.gap - colX(c) }
+    function spanH(r, n) { return rowY(r + n) - Store.gap - rowY(r) }
+
+    // the gallery takes the edge (bottom, else top) where it hides less widget area
+    property bool galleryTop: false
+    function hiddenBy(top) {
+        const gx = (width - gallery.width) / 2, gy = top ? 14 : height - gallery.height - 14
+        let area = 0
+        for (let i = 0; i < Store.items.count; i++) {
+            const o = Store.items.get(i), s = Store.spans[o.size]
+            const w = Math.min(gx + gallery.width, colX(o.col) + spanW(o.col, s[0])) - Math.max(gx, colX(o.col))
+            const h = Math.min(gy + gallery.height, rowY(o.row) + spanH(o.row, s[1])) - Math.max(gy, rowY(o.row))
+            if (w > 0 && h > 0) area += w * h
+        }
+        return area
+    }
 
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
@@ -46,8 +65,8 @@ PanelWindow {
 
     function fitGrid() {
         if (width <= 0 || height <= 0) return
-        Store.cols = Math.floor((width - 2 * Store.margin + Store.gap) / Store.pitch)
-        Store.rows = Math.floor((height - Store.margin + Store.gap) / Store.pitch)
+        Store.cols = Math.floor((width - 2 * Store.margin + Store.gap) / (Store.minCell + Store.gap))
+        Store.rows = Math.floor((height - 2 * Store.margin + Store.gap) / (Store.minCell + Store.gap))
     }
     onOccupancyChanged: if (Store.menu && screen && Store.menu.screen === screen.name) Store.menu = null
     onWidthChanged: fitGrid()
@@ -99,10 +118,10 @@ PanelWindow {
         Rectangle {
             visible: win.ghost !== null
             readonly property var span: win.ghost ? Store.spans[win.ghost.size] : [1, 1]
-            x: win.ghost ? win.originX + win.ghost.col * Store.pitch : 0
-            y: win.ghost ? win.originY + win.ghost.row * Store.pitch : 0
-            width: span[0] * Store.pitch - Store.gap
-            height: span[1] * Store.pitch - Store.gap
+            x: win.ghost ? win.colX(win.ghost.col) : 0
+            y: win.ghost ? win.rowY(win.ghost.row) : 0
+            width: win.ghost ? win.spanW(win.ghost.col, span[0]) : 0
+            height: win.ghost ? win.spanH(win.ghost.row, span[1]) : 0
             radius: Theme.radiusCard
             color: Theme.alpha(win.ghost && win.ghost.ok ? Theme.accent : Theme.destructive, 0.16)
             border.width: 1
@@ -121,7 +140,8 @@ PanelWindow {
             screenName: win.screen ? win.screen.name : ""
             shown: Store.editing && win.ghost === null
             anchors.horizontalCenter: parent.horizontalCenter
-            y: shown ? parent.height - height - 14 : parent.height + 8
+            y: win.galleryTop ? (shown ? 14 : -height - 8) : (shown ? parent.height - height - 14 : parent.height + 8)
+            onShownChanged: if (shown) win.galleryTop = win.hiddenBy(true) < win.hiddenBy(false)
         }
 
         DeskMenu {

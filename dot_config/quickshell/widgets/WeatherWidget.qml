@@ -81,7 +81,7 @@ Item {
                     readonly property real floor: Math.min(...root.d.daily.temperature_2m_min.slice(1, 6))
                     readonly property real ceil: Math.max(...root.d.daily.temperature_2m_max.slice(1, 6))
                     width: parent.width
-                    height: 28
+                    height: Math.floor((root.height - 32 - 141) / 5)
                     Label { height: parent.height; text: Qt.formatDate(new Date(day.modelData + "T12:00"), "ddd"); font.weight: Font.Medium }
                     Glyph { x: 52; anchors.verticalCenter: parent.verticalCenter; size: 16; name: Weather.kind(root.d.daily.weather_code[day.index + 1], true).icon }
                     Label { x: 84; width: 30; height: parent.height; horizontalAlignment: Text.AlignRight; text: root.deg(day.lo); color: Theme.fgDim }

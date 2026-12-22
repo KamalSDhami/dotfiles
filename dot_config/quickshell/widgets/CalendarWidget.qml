@@ -17,8 +17,12 @@ Item {
     Item {
         anchors.fill: parent
         visible: root.host.size === "s"
-        Label { x: 16; y: 10; height: 18; text: Qt.formatDate(root.now, "MMMM").toUpperCase(); color: Theme.accent; font.pixelSize: 11; font.weight: Font.Bold }
-        MonthGrid { x: 13; y: 32; today: root.now; shown: root.shown }
+        Column {
+            anchors.centerIn: parent
+            spacing: 4
+            Label { x: 3; height: 18; text: Qt.formatDate(root.now, "MMMM").toUpperCase(); color: Theme.accent; font.pixelSize: 11; font.weight: Font.Bold }
+            MonthGrid { today: root.now; shown: root.shown; cellWidth: Math.floor((root.width - 26) / 7); cellHeight: Math.floor((root.height - 46) / 7) }
+        }
     }
 
     // medium
@@ -55,6 +59,6 @@ Item {
                 }
             }
         }
-        MonthGrid { x: (parent.width - width) / 2; y: 56; today: root.now; shown: root.shown; cellWidth: 40; cellHeight: 34; fontSize: 13 }
+        MonthGrid { x: (parent.width - width) / 2; y: 56; today: root.now; shown: root.shown; cellWidth: Math.floor((root.width - 36) / 7); cellHeight: Math.floor((root.height - 70) / 7); fontSize: 13 }
     }
 }

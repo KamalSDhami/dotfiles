@@ -16,7 +16,7 @@ Item {
 
     Column {
         visible: root.host.size === "s"
-        x: 16; y: 18
+        x: 16; anchors.verticalCenter: parent.verticalCenter
         width: parent.width - 32
         spacing: 18
         Repeater {
@@ -41,7 +41,7 @@ Item {
 
     Row {
         visible: root.host.size === "m"
-        x: 10; y: 18
+        x: 10; anchors.verticalCenter: parent.verticalCenter
         Repeater {
             model: 3
             Column {

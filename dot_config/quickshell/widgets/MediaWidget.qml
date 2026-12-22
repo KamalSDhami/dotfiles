@@ -8,6 +8,10 @@ Item {
     id: root
     required property var host
     readonly property bool small: host.size === "s"
+    // medium: the art fills the card's height, the text column starts after it
+    readonly property real textX: height - 2
+    readonly property real textW: width - textX - 16
+    readonly property real dy: (height - 152) / 2
     readonly property var player: {
         let first = null
         for (const p of Mpris.players.values) {
@@ -39,7 +43,7 @@ Item {
     ClippingRectangle {
         id: art
         x: 16; y: 16
-        width: root.small ? 56 : 120
+        width: root.small ? 56 : root.height - 32
         height: width
         radius: root.small ? 10 : 14
         color: Theme.alpha(Theme.fg, 0.10)
@@ -55,9 +59,9 @@ Item {
     }
 
     Column {
-        x: root.small ? 16 : 150
-        y: root.small ? 86 : 22
-        width: root.small ? parent.width - 32 : parent.width - 166
+        x: root.small ? 16 : root.textX
+        y: root.small ? parent.height - height - 16 : 22 + root.dy
+        width: root.small ? parent.width - 32 : root.textW
         spacing: 2
         Label { width: parent.width; elide: Text.ElideRight; text: root.player ? (root.player.trackTitle || root.player.identity) : "Not Playing"; font.weight: Font.DemiBold; color: root.player ? Theme.fg : Theme.fgDim }
         Label { width: parent.width; elide: Text.ElideRight; text: root.player ? (root.player.trackArtist || root.player.identity) : "Play something to control it here"; font.pixelSize: 11; color: Theme.fgDim; wrapMode: Text.NoWrap }
@@ -73,8 +77,8 @@ Item {
 
     Rectangle {
         visible: !root.small && !!root.player && root.player.lengthSupported && root.player.length > 0
-        x: 150; y: 76
-        width: parent.width - 166; height: 4; radius: 2
+        x: root.textX; y: 76 + root.dy
+        width: root.textW; height: 4; radius: 2
         color: Theme.alpha(Theme.fg, 0.16)
         Rectangle {
             width: root.player && root.player.length > 0 ? parent.width * Math.max(0, Math.min(1, root.player.position / root.player.length)) : 0
@@ -85,7 +89,7 @@ Item {
 
     Row {
         visible: !root.small
-        x: 150 + (parent.width - 166 - width) / 2; y: 94
+        x: root.textX + (root.textW - width) / 2; y: 94 + root.dy
         spacing: 14
         Control { icon: "skip-back"; able: !!root.player && root.player.canGoPrevious; onClicked: root.player.previous() }
         Control { icon: root.player && root.player.isPlaying ? "pause" : "play"; able: !!root.player && root.player.canTogglePlaying; onClicked: root.player.togglePlaying() }

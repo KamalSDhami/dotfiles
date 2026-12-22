@@ -19,10 +19,13 @@ Item {
     property point drag
     property bool ready: false
 
-    width: span[0] * Store.pitch - Store.gap
-    height: span[1] * Store.pitch - Store.gap
-    x: dragging ? drag.x : layer_.originX + Math.max(0, Math.min(col, Store.cols - span[0])) * Store.pitch
-    y: dragging ? drag.y : layer_.originY + Math.max(0, Math.min(row, Store.rows - span[1])) * Store.pitch
+    // the stored cell, pulled back on screen if this grid is smaller than the one it was saved on
+    readonly property int atCol: Math.max(0, Math.min(col, Store.cols - span[0]))
+    readonly property int atRow: Math.max(0, Math.min(row, Store.rows - span[1]))
+    width: layer_.spanW(atCol, span[0])
+    height: layer_.spanH(atRow, span[1])
+    x: dragging ? drag.x : layer_.colX(atCol)
+    y: dragging ? drag.y : layer_.rowY(atRow)
     z: dragging ? 10 : 0
     scale: dragging && !Theme.reduceMotion ? 1.03 : 1
     Behavior on x { enabled: frame.ready && !frame.dragging && !Theme.reduceMotion; NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
@@ -36,15 +39,15 @@ Item {
     }
     function dragTo(px, py) {
         drag = Qt.point(px - grab.x, py - grab.y)
-        const c = Math.max(0, Math.min(Store.cols - span[0], Math.round((drag.x - layer_.originX) / Store.pitch)))
-        const r = Math.max(0, Math.min(Store.rows - span[1], Math.round((drag.y - layer_.originY) / Store.pitch)))
+        const c = Math.max(0, Math.min(Store.cols - span[0], Math.round((drag.x - Store.margin) / layer_.pitchX)))
+        const r = Math.max(0, Math.min(Store.rows - span[1], Math.round((drag.y - Store.margin) / layer_.pitchY)))
         layer_.ghost = { col: c, row: r, size: size, ok: Store.fits(c, r, size, uid) }
     }
     function dragEnd() {
         const g = layer_.ghost
-        layer_.ghost = null
         dragging = false
         if (g && g.ok) Store.move(uid, g.col, g.row)
+        layer_.ghost = null
     }
 
     Glass {

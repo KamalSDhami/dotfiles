@@ -12,10 +12,10 @@ Singleton {
     readonly property string file: dir + "/widgets.json"
 
     // ---- grid: a small widget is one cell, medium is 2x1, large is 2x2 ----
-    readonly property int cell: 152
+    // cells are at least minCell, then stretched so the grid ends exactly `margin` from every edge
+    readonly property int minCell: 152
     readonly property int gap: 12
-    readonly property int pitch: cell + gap
-    readonly property int margin: 16
+    readonly property int margin: 12
     readonly property var spans: ({ s: [1, 1], m: [2, 1], l: [2, 2] })
     property int cols: 8
     property int rows: 4

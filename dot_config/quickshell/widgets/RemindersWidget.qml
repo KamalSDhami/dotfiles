@@ -5,7 +5,7 @@ import "../common"
 Item {
     id: root
     required property var host
-    readonly property int room: host.size === "l" ? 9 : 3
+    readonly property int room: Math.max(0, Math.floor((height - 76) / 24))
     property int completing: -1
 
     Timer {
@@ -80,7 +80,7 @@ Item {
         TextInput {
             id: entry
             x: 26
-            width: parent.width - 26 - (Store.reminders.length > root.room ? 56 : 0)
+            width: parent.width - 26 - (root.host.size === "l" && Store.reminders.length > root.room ? 56 : 0)
             height: parent.height
             verticalAlignment: TextInput.AlignVCenter
             clip: true
