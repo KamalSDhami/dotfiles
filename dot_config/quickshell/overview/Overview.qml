@@ -7,8 +7,8 @@ import "../services"
 import "Layout.js" as Layout
 
 // Mission Control (SUPER+Tab, F3 key, 3-finger swipe up). Wallpaper backdrop, the desktops of this monitor along the top,
-// every window of the current desktop spread below without overlap as live captures.
-// Esc or a click on empty space closes. Drag a window onto a desktop to move it there.
+// every window of one desktop spread below without overlap as live captures: the current one, or the one
+// hovered in the strip. Esc or a click on empty space closes. Drag a window onto a desktop to move it there.
 // Layer: Top, so the (Overlay) menu bar stays visible above it.
 PanelWindow {
     id: win
@@ -40,7 +40,9 @@ PanelWindow {
     // ---- geometry (scales with the monitor) ----
     readonly property real sw: screen ? screen.width : 1366
     readonly property real sh: screen ? screen.height : 768
-    readonly property real thumbW: Math.round(Math.max(120, Math.min(200, sw * 0.108)))
+    // shrinks when many desktops would not fit between the edges and "+"
+    readonly property real thumbW: Math.round(Math.min(Math.max(120, Math.min(200, sw * 0.108)),
+                                                       (sw - 190 - 18 * (desktops.length - 1)) / Math.max(1, desktops.length)))
     readonly property real thumbH: Math.round(thumbW * sh / sw)
     readonly property real stripY: Theme.barHeight + 12
     readonly property real stripH: thumbH + 28
@@ -52,10 +54,44 @@ PanelWindow {
     readonly property real areaH: sh - areaY - 36
     readonly property real captionH: 30
 
+    // desktop previewed by hovering it in the strip, 0 = the current one
+    property int previewId: 0
+    property int hoverId: 0
+    // desktop of the window being dragged, 0 = no drag
+    property int dragFrom: 0
+    property var dragEntry: null
+    property var menuEntry: null
+    readonly property var shownWs: {
+        if (previewId > 0)
+            for (const d of desktops) if (d.id === previewId) return d.ws
+        return ws
+    }
+    readonly property int shownId: previewId > 0 ? previewId : ws ? ws.id : 0
+
+    Timer {
+        id: previewT
+        interval: 180
+        onTriggered: {
+            if (win.dragFrom > 0 || win.menuEntry) return
+            win.sel = -1
+            win.previewId = win.ws && win.hoverId === win.ws.id ? 0 : win.hoverId
+        }
+    }
+    onWsChanged: previewId = 0
+
+    function cancel() {
+        previewId = 0
+        Ui.close()
+    }
+
     onActiveChanged: {
+        previewT.stop()
+        menuEntry = null
+        dragFrom = 0
         if (active) {
             Hyprland.refreshToplevels()
             Hyprland.refreshWorkspaces()
+            previewId = 0
             sel = -1
             keys.forceActiveFocus()
         }
@@ -81,25 +117,19 @@ PanelWindow {
     readonly property string wallpaper: Wallpapers.current ? "file://" + Wallpapers.current : ""
 
     readonly property var desktops: {
-        const ids = []
         const byId = {}
-        for (const w of Hyprland.workspaces.values) {
-            if (w.id > 0 && monitor && w.monitor && w.monitor.name === monitor.name) { ids.push(w.id); byId[w.id] = w }
-        }
-        if (ws && ids.indexOf(ws.id) < 0) { ids.push(ws.id); byId[ws.id] = ws }
-        for (const g of Mc.ghosts) if (ids.indexOf(g) < 0) ids.push(g)
-        ids.sort((a, b) => a - b)
-        return ids.map(id => ({ id: id, ws: byId[id] || null }))
+        for (const w of Hyprland.workspaces.values) byId[w.id] = w
+        return Mc.desktopIds(monitor).map(id => ({ id: id, ws: byId[id] || null }))
     }
 
     readonly property var entries: {
-        if (!ws || !monitor) return []
+        if (!shownWs || !monitor) return []
         const list = []
-        for (const t of ws.toplevels.values) {
+        for (const t of shownWs.toplevels.values) {
             const o = t.lastIpcObject
             if (!o || !o.at || !o.size || o.size[0] < 2 || o.size[1] < 2 || o.hidden) continue
             list.push({
-                addr: o.address || t.address, t: t, cls: o.class || "", title: t.title || o.title || "",
+                addr: o.address || t.address, t: t, cls: o.class || "", title: t.title || o.title || "", desk: shownWs.id,
                 rx: o.at[0] - monitor.x, ry: o.at[1] - monitor.y, rw: o.size[0], rh: o.size[1]
             })
         }
@@ -135,7 +165,7 @@ PanelWindow {
         id: keys
         anchors.fill: parent
         focus: true
-        Keys.onEscapePressed: Ui.close()
+        Keys.onEscapePressed: { if (win.menuEntry) win.menuEntry = null; else win.cancel() }
         Keys.onPressed: e => {
             const n = win.entries.length
             if (e.key === Qt.Key_Right) win.moveSel(1, 0)
@@ -169,7 +199,7 @@ PanelWindow {
                 scale: 1.04 - 0.04 * win.reveal
             }
             Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.38) }
-            MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: Ui.close() }
+            MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: win.cancel() }
         }
 
         // desktops
@@ -181,21 +211,23 @@ PanelWindow {
             height: win.stripH
             opacity: Math.min(1, win.reveal * 1.6)
             DesktopStrip {
-                id: strip
+                id: deskStrip
                 anchors.fill: parent
                 desktops: win.desktops
                 currentId: win.ws ? win.ws.id : 0
+                previewId: win.previewId
+                dragFrom: win.dragFrom
                 thumbW: win.thumbW
                 thumbH: win.thumbH
                 monitor: win.monitor
                 wallpaper: win.wallpaper
                 capturing: win.visible
-                onChosen: id => { if (id === (win.ws ? win.ws.id : 0)) Ui.close(); else Mc.goDesktop(id) }
-                onAdded: Mc.addDesktop(win.desktops.map(d => d.id))
-                onRemoved: id => {
-                    const fallback = win.desktops.map(d => d.id).filter(i => i !== id)[0] || 0
-                    Mc.removeDesktop(id, win.ws && win.ws.id === id, fallback)
-                }
+                onChosen: id => { if (id === (win.ws ? win.ws.id : 0)) win.cancel(); else Mc.goDesktop(id) }
+                onAdded: if (win.monitor) Mc.addDesktop(win.monitor.name)
+                onRemoved: id => { previewT.stop(); win.previewId = 0; Mc.removeDesktop(id) }
+                // 0 = the pointer left: crossing the strip on the way elsewhere previews nothing
+                onHovered: id => { win.hoverId = id; if (id > 0) previewT.restart(); else previewT.stop() }
+                onReordered: (from, to) => { previewT.stop(); win.previewId = 0; Mc.reorder(from, to) }
             }
         }
         Rectangle {
@@ -207,25 +239,41 @@ PanelWindow {
             color: Theme.alpha(Theme.fg, 0.16)
         }
 
+        // where the dragged window came from
+        Rectangle {
+            readonly property var from: win.dragEntry
+            visible: win.dragFrom > 0 && from !== null
+            x: from ? from.sx : 0
+            y: from ? from.sy : 0
+            width: from ? from.sw : 0
+            height: from ? from.sh : 0
+            radius: 10
+            color: Theme.alpha(Theme.fg, 0.07)
+            border.width: 1
+            border.color: Theme.alpha(Theme.fg, 0.22)
+        }
+
         // windows
-        Item { id: dragProxy; width: 1; height: 1 }
         Repeater {
+            id: tiles
             model: ScriptModel { values: win.entries; objectProp: "addr" }
             delegate: WindowTile {
                 required property var modelData
                 required property int index
                 entry: modelData
                 p: win.reveal
-                proxy: dragProxy
+                strip: deskStrip
                 selected: win.sel === index
                 capturing: win.visible
                 onPicked: Mc.focusWindow(modelData.addr)
-                onDragMoved: (x, y) => Mc.dragOver = strip.idAt(keys, x, y)
-                onDropped: (x, y) => {
-                    const id = strip.idAt(keys, x, y)
-                    Mc.dragOver = 0
-                    if (id > 0 && win.ws && id !== win.ws.id) Mc.moveWindow(modelData.addr, id)
+                onDragStarted: { previewT.stop(); win.dragEntry = modelData; win.dragFrom = modelData.desk }
+                onDragFinished: win.dragFrom = 0
+                onDropped: target => {
+                    if (target === -1) Mc.moveToNew(modelData.addr, win.monitor ? win.monitor.name : "")
+                    else Mc.moveWindow(modelData.addr, target)
                 }
+                onCloseRequested: Mc.closeWindow(modelData.addr)
+                onMenuRequested: (x, y) => { previewT.stop(); menu.atX = x; menu.atY = y; win.menuEntry = modelData }
             }
         }
 
@@ -235,10 +283,20 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             y: win.areaY + win.areaH / 2 - 10
             opacity: win.reveal
-            text: "No windows on this desktop"
+            text: "No windows on Desktop " + win.shownId
             font.pixelSize: 15
             font.weight: Font.Medium
             color: Theme.alpha(Theme.fg, 0.7)
+        }
+
+        WindowMenu {
+            id: menu
+            anchors.fill: parent
+            z: 200
+            entry: win.menuEntry
+            desktopIds: win.desktops.map(d => d.id)
+            monitorName: win.monitor ? win.monitor.name : ""
+            onDismissed: win.menuEntry = null
         }
     }
 }

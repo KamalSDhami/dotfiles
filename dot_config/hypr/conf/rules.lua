@@ -33,7 +33,7 @@ hl.window_rule({
 })
 
 -- Smart gaps: a lone tiled window (or a maximized one) fills the work area under the bar:
--- no gaps, no border, square corners, no shadow. With 2+ windows the 4/8 card look comes back.
+-- no gaps, no border, square corners, no shadow. With 2+ windows the 3/6 card look comes back.
 -- Special workspaces (scratchpad) are excluded so the scratchpad keeps its floating-card look.
 -- Want rounded corners on a lone window? Delete `rounding = 0` below (wallpaper wedges show at the corners).
 hl.workspace_rule({ workspace = "w[tv1]s[false]", gaps_out = 0, gaps_in = 0 })

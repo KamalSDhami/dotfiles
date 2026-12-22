@@ -14,6 +14,7 @@
 --   SUPER + N               Notification Center (history, clear all)
 --   SUPER + SHIFT + N       toggle Do Not Disturb
 --   SUPER + C               Control Center (wifi, bluetooth, volume, brightness, media)
+--   SUPER + D               show / hide desktop widgets
 --   Click the clock for the Notification Center, the status icons for the Control Center.
 --   In the wallpaper picker (SUPER + W):
 --     arrows move, Enter apply, Tab / SHIFT+Tab switch mood, R random, Escape close
@@ -39,13 +40,21 @@
 --   SUPER + Tab             open / close
 --   F3 key (XF86LaunchA)    open / close on keyboards that have the Mission Control key
 --   3-finger swipe up/down  open / close (3-finger left/right still switches desktops)
---   Click a window: focus it. Drag a window onto a desktop: move it there. + adds a desktop,
---   x (on hover, empty desktops only) removes it. Arrows move, Enter picks, Esc or empty space closes.
+--   Hover a desktop: see its windows below. Click it: go there. Drag desktops to reorder them.
+--   + adds a desktop, x (on hover) removes one.
+--   Click a window: focus it. Drag it onto a desktop (or onto +) to move it there.
+--   Right-click a window: move it, "Always open this app here", close. Middle-click closes.
+--   Arrows move, Enter picks, 1-9 jump, Esc or empty space closes.
 --
--- WORKSPACES
---   SUPER + 1..0            go to workspace 1..10
---   SUPER + SHIFT + 1..0    move window to workspace 1..10
---   SUPER + scroll          next/previous workspace
+-- DESKTOPS (workspaces; they stay until you remove them, see conf/desktops.lua)
+--   SUPER + 1..0            go to desktop 1..10 (past the last one: one new desktop at the end)
+--   SUPER + SHIFT + 1..0    move window to desktop 1..10 and follow it
+--   SUPER + ALT + left/right          previous / next desktop
+--   SUPER + ALT + SHIFT + left/right  take the window to the previous / next desktop
+--   SUPER + CTRL + D        new desktop and go there
+--   SUPER + CTRL + Q        remove this desktop (its windows move to the one on the left)
+--   SUPER + scroll          next/previous desktop
+--   3-finger left/right     slide between desktops
 --   SUPER + S               toggle scratchpad
 --   SUPER + ALT + S         move window to scratchpad
 --
@@ -67,6 +76,7 @@
 -- SHIFT+V was float (now SHIFT+F).
 
 local v = require("conf.vars")
+local desk = require("conf.desktops")
 local mod = v.mainMod
 
 local function bind(keys, dispatcher, desc, opts)
@@ -89,6 +99,7 @@ bind(mod .. " + SHIFT + E",   hl.dsp.exec_cmd(v.bin .. "/powermenu"),        "To
 bind(mod .. " + N",           hl.dsp.exec_cmd("qs ipc call notifications toggle"), "Shell: Notification Center")
 bind(mod .. " + SHIFT + N",   hl.dsp.exec_cmd("qs ipc call notifications dnd"),    "Shell: toggle Do Not Disturb")
 bind(mod .. " + C",           hl.dsp.exec_cmd("qs ipc call control toggle"),       "Shell: Control Center")
+bind(mod .. " + D",           hl.dsp.exec_cmd("qs ipc call widgets toggle"),       "Shell: show / hide desktop widgets")
 bind(mod .. " + Tab",         hl.dsp.exec_cmd("qs ipc call overview toggle"),      "Shell: Mission Control")
 bind("XF86LaunchA",           hl.dsp.exec_cmd("qs ipc call overview toggle"),      "Shell: Mission Control (F3 key on Apple-style keyboards)")
 
@@ -123,13 +134,23 @@ end
 bind(mod .. " + mouse:272", hl.dsp.window.drag(),   "Window: drag",   { mouse = true })
 bind(mod .. " + mouse:273", hl.dsp.window.resize(), "Window: resize", { mouse = true })
 
----- Workspaces ----
+---- Desktops ----
 -- Switch with mod + [0-9], move active window with mod + SHIFT + [0-9]
 for i = 1, 10 do
     local key = i % 10 -- 10 maps to key 0
-    bind(mod .. " + " .. key,         hl.dsp.focus({ workspace = i }),          "Workspace: go to " .. i)
-    bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }),    "Workspace: move window to " .. i)
+    bind(mod .. " + " .. key,         function() desk.go(i) end,   "Desktop: go to " .. i)
+    bind(mod .. " + SHIFT + " .. key, function() desk.send(i) end, "Desktop: move window to " .. i)
 end
+
+for key, dir in pairs({ left = -1, right = 1 }) do
+    bind(mod .. " + ALT + " .. key,         function() desk.step(dir) end,  "Desktop: " .. (dir < 0 and "previous" or "next"))
+    bind(mod .. " + ALT + SHIFT + " .. key, function() desk.carry(dir) end, "Desktop: take window " .. key)
+end
+bind(mod .. " + CTRL + D", function() local id = desk.add() if id then desk.go(id) end end, "Desktop: new")
+bind(mod .. " + CTRL + Q", function()
+    local ws = hl.get_active_workspace()
+    if ws then desk.remove(ws.id) end
+end, "Desktop: remove")
 
 bind(mod .. " + S",         hl.dsp.workspace.toggle_special("magic"),            "Scratchpad: toggle")
 bind(mod .. " + ALT + S",   hl.dsp.window.move({ workspace = "special:magic" }), "Scratchpad: move window")

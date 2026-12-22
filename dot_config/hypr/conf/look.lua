@@ -4,8 +4,8 @@
 -- Refer to https://wiki.hypr.land/configuring/core/config-options/
 hl.config({
     general = {
-        gaps_in  = 4,
-        gaps_out = 8,
+        gaps_in  = 3,   -- per side: 6 px between windows, the same as to the screen edge
+        gaps_out = 6,
 
         border_size = 1,
 
@@ -15,9 +15,9 @@ hl.config({
         },
 
         -- Drag window edges, corners and the gaps between tiled windows to resize.
-        -- 8px = the gap between two tiled windows, so the handle never reaches into window content.
+        -- 6px = the gap between two tiled windows, so the handle never reaches into window content.
         resize_on_border        = true,
-        extend_border_grab_area = 8,
+        extend_border_grab_area = 6,
         hover_icon_on_border    = true,
 
         -- Please see https://wiki.hypr.land/configuring/extra/tearing/ before you turn this on
