@@ -10,6 +10,9 @@ PanelWindow {
     implicitHeight: Theme.barHeight
     color: "transparent"
     WlrLayershell.namespace: "qs-bar"
+    WlrLayershell.layer: WlrLayer.Overlay
+
+    AutoHide {}
 
     Rectangle { anchors.fill: parent; color: Theme.barFill }
     Rectangle {

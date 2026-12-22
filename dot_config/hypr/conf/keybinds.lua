@@ -20,15 +20,27 @@
 --
 -- WINDOWS
 --   SUPER + Q               close window
---   SUPER + F               fullscreen
+--   SUPER + F               fullscreen, app keeps its tabs/toolbar (press again to leave)
+--   SUPER + M               maximize to the work area under the bar (press again to restore)
+--   SUPER + ALT + F         true fullscreen (app hides its own UI); the app's own F11 does the same
 --   SUPER + SHIFT + F       toggle floating
 --   SUPER + P               pseudo-tile
 --   SUPER + J               toggle split direction
 --   SUPER + arrows          focus left/right/up/down
 --   SUPER + SHIFT + arrows  move window left/right/up/down
---   SUPER + CTRL + arrows   resize window
+--   SUPER + CTRL + arrows   resize window (hold to repeat)
 --   SUPER + LMB drag        move window
 --   SUPER + RMB drag        resize window
+--   Drag any window edge, corner or the gap between two tiled windows to resize
+--   A lone window fills the area under the bar (no gaps, square corners)
+--   Fullscreen hides the top bar; push the pointer to the top edge to slide it in
+--
+-- MISSION CONTROL (quickshell overview: desktops on top, every window of this desktop below)
+--   SUPER + Tab             open / close
+--   F3 key (XF86LaunchA)    open / close on keyboards that have the Mission Control key
+--   3-finger swipe up/down  open / close (3-finger left/right still switches desktops)
+--   Click a window: focus it. Drag a window onto a desktop: move it there. + adds a desktop,
+--   x (on hover, empty desktops only) removes it. Arrows move, Enter picks, Esc or empty space closes.
 --
 -- WORKSPACES
 --   SUPER + 1..0            go to workspace 1..10
@@ -77,10 +89,16 @@ bind(mod .. " + SHIFT + E",   hl.dsp.exec_cmd(v.bin .. "/powermenu"),        "To
 bind(mod .. " + N",           hl.dsp.exec_cmd("qs ipc call notifications toggle"), "Shell: Notification Center")
 bind(mod .. " + SHIFT + N",   hl.dsp.exec_cmd("qs ipc call notifications dnd"),    "Shell: toggle Do Not Disturb")
 bind(mod .. " + C",           hl.dsp.exec_cmd("qs ipc call control toggle"),       "Shell: Control Center")
+bind(mod .. " + Tab",         hl.dsp.exec_cmd("qs ipc call overview toggle"),      "Shell: Mission Control")
+bind("XF86LaunchA",           hl.dsp.exec_cmd("qs ipc call overview toggle"),      "Shell: Mission Control (F3 key on Apple-style keyboards)")
 
 ---- Windows ----
 bind(mod .. " + Q",         hl.dsp.window.close(),                          "Window: close")
-bind(mod .. " + F",         hl.dsp.window.fullscreen({ action = "toggle" }), "Window: fullscreen")
+-- internal = 2, client = 0: the window fills the whole screen but the app is told it is NOT fullscreen,
+-- so Brave/Chromium keep their tabs and toolbar. The app's own F11 still goes to real fullscreen (2/2).
+bind(mod .. " + F",         hl.dsp.window.fullscreen_state({ internal = 2, client = 0, action = "toggle" }), "Window: fullscreen (app UI stays)")
+bind(mod .. " + M",         hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }),            "Window: maximize under the bar")
+bind(mod .. " + ALT + F",   hl.dsp.window.fullscreen_state({ internal = 2, client = 2, action = "toggle" }), "Window: true fullscreen (app hides its UI)")
 bind(mod .. " + SHIFT + F", hl.dsp.window.float({ action = "toggle" }),     "Window: toggle floating")
 bind(mod .. " + P",         hl.dsp.window.pseudo(),                         "Window: pseudo-tile")
 bind(mod .. " + J",         hl.dsp.layout("togglesplit"),                   "Window: toggle split (dwindle)")

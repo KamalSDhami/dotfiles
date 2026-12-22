@@ -1,0 +1,6 @@
+Overview Overview.qml
+DesktopStrip DesktopStrip.qml
+DesktopThumb DesktopThumb.qml
+WindowTile WindowTile.qml
+Rounded Rounded.qml
+Capture Capture.qml

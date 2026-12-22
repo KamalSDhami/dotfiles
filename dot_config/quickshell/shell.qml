@@ -3,6 +3,7 @@ import Quickshell.Io
 import QtQuick
 import "bar"
 import "clipboard"
+import "overview"
 import "panels"
 import "services"
 
@@ -27,6 +28,7 @@ ShellRoot {
             PowerMenu { screen: modelData }
             AboutPanel { screen: modelData }
             OsdPanel { screen: modelData }
+            Overview { screen: modelData }
         }
     }
 
@@ -80,5 +82,12 @@ ShellRoot {
         function toggle(): void { Ui.toggle("wallpaper") }
         function open(): void { Ui.show("wallpaper") }
         function close(): void { Ui.close() }
+    }
+    IpcHandler {
+        target: "overview"
+        function toggle(): void { Mc.toggle() }
+        function open(): void { Mc.show() }
+        function openOn(screen: string): void { Mc.showOn(screen) }
+        function close(): void { Mc.hide() }
     }
 }

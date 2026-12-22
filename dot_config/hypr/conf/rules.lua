@@ -32,11 +32,14 @@ hl.window_rule({
     float = true,
 })
 
--- Smart gaps ("no gaps when only"): uncomment all four to enable.
--- hl.workspace_rule({ workspace = "w[tv1]", gaps_out = 0, gaps_in = 0 })
--- hl.workspace_rule({ workspace = "f[1]",   gaps_out = 0, gaps_in = 0 })
--- hl.window_rule({ name = "no-gaps-wtv1", match = { float = false, workspace = "w[tv1]" }, border_size = 0, rounding = 0 })
--- hl.window_rule({ name = "no-gaps-f1",   match = { float = false, workspace = "f[1]" },   border_size = 0, rounding = 0 })
+-- Smart gaps: a lone tiled window (or a maximized one) fills the work area under the bar:
+-- no gaps, no border, square corners, no shadow. With 2+ windows the 4/8 card look comes back.
+-- Special workspaces (scratchpad) are excluded so the scratchpad keeps its floating-card look.
+-- Want rounded corners on a lone window? Delete `rounding = 0` below (wallpaper wedges show at the corners).
+hl.workspace_rule({ workspace = "w[tv1]s[false]", gaps_out = 0, gaps_in = 0 })
+hl.workspace_rule({ workspace = "f[1]s[false]",   gaps_out = 0, gaps_in = 0 })
+hl.window_rule({ name = "no-gaps-wtv1", match = { float = false, workspace = "w[tv1]s[false]" }, border_size = 0, rounding = 0, no_shadow = true })
+hl.window_rule({ name = "no-gaps-f1",   match = { float = false, workspace = "f[1]s[false]" },   border_size = 0, rounding = 0, no_shadow = true })
 
 -- Quickshell layers (bar, popovers, toasts, wallpaper picker): blur what is behind
 -- the translucent surfaces. Quickshell animates them itself, so Hyprland's layer animation is off.

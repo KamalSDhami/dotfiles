@@ -14,3 +14,5 @@ singleton BtPair BtPair.qml
 singleton Profiles Profiles.qml
 singleton Osd Osd.qml
 singleton KeepAwake KeepAwake.qml
+singleton Motion Motion.qml
+singleton Mc Mc.qml

@@ -32,7 +32,7 @@ Singleton {
 
     function dispatch(s) { Hyprland.dispatch(s) }
     function minimize() { moveToScratchpad() }
-    function toggleFullscreen() { dispatch('hl.dsp.window.fullscreen({ action = "toggle" })') }
+    function toggleFullscreen() { dispatch('hl.dsp.window.fullscreen_state({ internal = 2, client = 0, action = "toggle" })') }
     function toggleFloat() { dispatch('hl.dsp.window.float({ action = "toggle" })') }
     function togglePin() { dispatch('hl.dsp.window.pin({ action = "toggle" })') }
     function center() { dispatch("hl.dsp.window.center()") }
