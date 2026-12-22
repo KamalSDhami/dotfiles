@@ -22,6 +22,7 @@
       {"label": "Notification Center", "run": "qs ipc call notifications toggle", "hint": "⌘N"},
       {"label": "Control Center", "run": "qs ipc call control toggle", "hint": "⌘C"},
       "-",
+      {"label": "Edit Widgets…", "run": "qs ipc call widgets edit"},
       {"label": "Change Wallpaper…", "run": "~/.local/bin/wallpaper pick", "hint": "⌘W"},
       {"label": "Shuffle Wallpaper", "run": "~/.local/bin/wallpaper random", "hint": "⇧⌘W"}
     ] },
