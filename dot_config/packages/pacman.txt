@@ -60,3 +60,8 @@ ffmpegthumbs                # Dolphin video thumbnails
 kdegraphics-thumbnailers    # Dolphin PDF and RAW thumbnails
 kimageformats               # AVIF, HEIF, PSD and other image formats in Qt apps
 qt6-imageformats            # WebP and TIFF in Qt apps
+# Used by the shell and scripts (ASSE-30 release audit)
+tuned                       # power profiles daemon behind Power Mode (tuned.service enabled)
+tuned-ppd                   # D-Bus bridge the battery menu talks to; do NOT install power-profiles-daemon
+wl-clipboard                # wl-copy: screenshots and clipboard grid
+libnotify                   # notify-send: screenshot and wallpaper notifications

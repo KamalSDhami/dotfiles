@@ -1,0 +1,6 @@
+# never commit: backups, caches, model files, wallpapers
+*.bak
+*.bak-*
+__pycache__/
+*.onnx
+/Pictures/

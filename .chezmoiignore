@@ -23,3 +23,13 @@ Pictures
 
 # system files: installed by script, not applied to $HOME
 system
+
+# repo-only files
+docs
+
+# written by the Settings app and by scripts
+.config/hypr/conf/user-settings.lua
+.config/hypr-settings/settings.json
+.config/hypr-settings/nightlight.frag
+.config/hypr-settings/hypridle.conf
+**/__pycache__
