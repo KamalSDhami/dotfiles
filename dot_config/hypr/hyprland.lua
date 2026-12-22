@@ -26,3 +26,6 @@ end
 
 optional("generated.colors")
 optional("local")
+
+-- Changes made in the Settings app (hypr-settings). Keep this last.
+optional("conf.user-settings")

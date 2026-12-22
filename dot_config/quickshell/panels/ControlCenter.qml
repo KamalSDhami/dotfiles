@@ -119,7 +119,6 @@ PanelOverlay {
                         }
                         Label {
                             width: parent.width
-                            height: visible ? implicitHeight : 0
                             visible: !!win.player
                             text: win.player ? (win.player.trackArtist || win.player.identity) : ""
                             elide: Text.ElideRight
@@ -243,6 +242,20 @@ PanelOverlay {
                                 name: Sound.glyph(Audio.sink || ({}))
                                 size: 15
                             }
+                        }
+                    }
+
+                    Pressable {
+                        id: settingsBtn
+                        width: parent.width
+                        height: 36
+                        onClicked: { Ui.close(); Quickshell.execDetached([Theme.bin + "/hypr-settings", "open"]) }
+                        Card { anchors.fill: parent; radius: height / 2; hovered: settingsBtn.hovered }
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 6
+                            Icon { anchors.verticalCenter: parent.verticalCenter; name: "gear"; size: 15 }
+                            Label { text: "System Settings…"; font.pixelSize: 12; font.weight: Font.Medium }
                         }
                     }
                 }

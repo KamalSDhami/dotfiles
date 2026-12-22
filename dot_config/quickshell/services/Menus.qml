@@ -75,7 +75,7 @@ Singleton {
         return [
             item("About This PC", () => Ui.show("about"), { icon: "info" }),
             sep(),
-            item("System Settings…", () => Ui.show("control"), { icon: "gear" }),
+            item("System Settings…", () => Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-settings", "open"]), { icon: "gear" }),
             item("Wallpaper…", () => Ui.show("wallpaper"), { icon: "image", shortcut: "⌘W" }),
             sep(),
             item("Lock Screen", () => Power.run("lock"), { icon: "lock", shortcut: "⌘L" }),

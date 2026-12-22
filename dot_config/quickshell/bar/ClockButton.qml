@@ -9,7 +9,9 @@ BarButton {
     padding: 8
     onClicked: Ui.toggle("notifications")
 
-    SystemClock { id: clock; precision: SystemClock.Minutes }
+    readonly property bool seconds: Theme.bar.clockSeconds === true
+    readonly property string timeFormat: (Theme.bar.clock24 === true ? "HH:mm" : "h:mm") + (seconds ? ":ss" : "") + (Theme.bar.clock24 === true ? "" : " AP")
+    SystemClock { id: clock; precision: root.seconds ? SystemClock.Seconds : SystemClock.Minutes }
 
     Row {
         spacing: 6
@@ -30,7 +32,7 @@ BarButton {
         }
         Label {
             height: parent.height
-            text: Qt.formatDateTime(clock.date, "ddd d MMM") + "   " + Qt.formatDateTime(clock.date, "h:mm AP")
+            text: (Theme.bar.clockDate !== false ? Qt.formatDateTime(clock.date, "ddd d MMM") + "   " : "") + Qt.formatDateTime(clock.date, root.timeFormat)
             font.weight: Font.Medium
             font.features: ({ "tnum": 1 })
         }

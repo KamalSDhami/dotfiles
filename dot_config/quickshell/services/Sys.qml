@@ -102,6 +102,8 @@ Singleton {
         limitP.running = true
     }
 
+    // The Settings app loads these services too; only the shell may warn, suspend or switch power mode.
+    readonly property bool watchdog: String(Quickshell.shellDir).indexOf("/hypr-settings/") < 0
     property int warned: 100
     property int warnId: 0
 
@@ -112,6 +114,7 @@ Singleton {
     }
 
     function checkBattery() {
+        if (!watchdog) return
         if (pluggedIn) {
             warned = 100
             suspendTimer.stop()

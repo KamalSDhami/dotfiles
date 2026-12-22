@@ -19,7 +19,9 @@ Item {
     readonly property var workspace: monitor ? monitor.activeWorkspace : null
 
     // internal fullscreen state 2 (SUPER+F and the app's own F11 both land here); maximize (1) keeps the bar
+    // Theme.bar.autohide: the Settings app's "always hide the menu bar"
     readonly property bool covering: {
+        if (Theme.bar.autohide === true) return true
         if (!workspace) return false
         for (const t of workspace.toplevels.values) {
             const o = t.lastIpcObject

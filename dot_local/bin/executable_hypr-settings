@@ -1,0 +1,696 @@
+#!/usr/bin/env python3
+"""Settings store and applier for the Settings app.
+
+  hypr-settings open [PAGE]           show the Settings app (wifi, bluetooth, appearance, ...)
+  hypr-settings state                 JSON: every key with its current value and whether you changed it
+  hypr-settings set KEY VALUE ...     validate, store, apply (several pairs apply at once)
+  hypr-settings unset KEY ...         back to what the config files say
+  hypr-settings reset [SECTION]       forget all changes, or one section (desktop, animations, ...)
+  hypr-settings monitor NAME MODE SCALE POSITION | monitor NAME reset
+  hypr-settings monitor-try NAME MODE SCALE POSITION SECONDS    apply, undo after SECONDS unless kept
+  hypr-settings monitor-keep | monitor-revert
+  hypr-settings apply                 regenerate everything from the store
+  hypr-settings matugen-args          used by ~/.local/bin/wallpaper
+  hypr-settings idle-conf             used by the hypridle drop-in
+  hypr-settings tick                  night light schedule (systemd timer)
+  hypr-settings gtk-mode              light/dark for GTK after login (theme-apply drop-in)
+
+The store is sparse: a missing key means "whatever the config files already say".
+HYPR_SETTINGS_DRY=1 writes files only (no hyprctl, systemd, gsettings).
+"""
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
+STORE_DIR = Path(os.environ.get("HYPR_SETTINGS_DIR", CONFIG / "hypr-settings"))
+STORE = STORE_DIR / "settings.json"
+HYPR = Path(os.environ.get("HYPR_SETTINGS_HYPR", CONFIG / "hypr"))
+LUA = HYPR / "conf" / "user-settings.lua"
+SHADER = STORE_DIR / "nightlight.frag"
+IDLE_OUT = STORE_DIR / "hypridle.conf"
+UNITS = CONFIG / "systemd" / "user"
+DROPIN = UNITS / "hypridle.service.d" / "hypr-settings.conf"
+THEME_DROPIN = UNITS / "theme-apply.service.d" / "hypr-settings.conf"
+DRY = os.environ.get("HYPR_SETTINGS_DRY") == "1"
+SELF = str(HOME / ".local/bin/hypr-settings")
+APP_ID = "org.kairav.Settings"
+PENDING = STORE_DIR / ".monitor-pending.json"
+# conf/animations.lua and services/Motion.qml watch this file
+REDUCE_FLAG = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state")) / "dotfiles" / "reduce-motion"
+WINDOW_STYLES = {"popin": "popin 87%", "slide": "slide", "fade": "popin 100%"}
+SPACE_STYLES = {"fade": "fade", "slide": "slide", "slidefade": "slidefade 20%"}
+
+
+def B():
+    return {"type": "bool"}
+
+
+def I(lo, hi):
+    return {"type": "int", "min": lo, "max": hi}
+
+
+def F(lo, hi):
+    return {"type": "float", "min": lo, "max": hi}
+
+
+def E(*choices):
+    return {"type": "enum", "choices": list(choices)}
+
+
+def L(*choices):
+    return {"type": "list", "choices": list(choices)}
+
+
+BAR_ITEMS = ("tray", "spotlight", "wifi", "bluetooth", "sound", "keepawake", "battery", "control", "clock")
+
+
+def S(pattern):
+    return {"type": "str", "pattern": pattern}
+
+
+# key -> (rule, hyprland option or None, default for keys Hyprland does not report)
+SCHEMA = {
+    "desktop.gaps_in": (I(0, 30), "general:gaps_in", 4),
+    "desktop.gaps_out": (I(0, 60), "general:gaps_out", 8),
+    "desktop.border_size": (I(0, 8), "general:border_size", 1),
+    "desktop.rounding": (I(0, 30), "decoration:rounding", 12),
+    "desktop.shadow": (B(), "decoration:shadow:enabled", True),
+    "desktop.shadow_range": (I(4, 100), "decoration:shadow:range", 40),
+    "desktop.dim_inactive": (B(), "decoration:dim_inactive", True),
+    "desktop.dim_strength": (F(0, 0.5), "decoration:dim_strength", 0.05),
+    "desktop.inactive_opacity": (F(0.6, 1), "decoration:inactive_opacity", 1.0),
+    "desktop.resize_on_border": (B(), "general:resize_on_border", True),
+    "appearance.blur": (B(), "decoration:blur:enabled", True),
+    "appearance.blur_size": (I(1, 20), "decoration:blur:size", 10),
+    "appearance.blur_passes": (I(1, 4), "decoration:blur:passes", 3),
+    "appearance.vibrancy": (F(0, 1), "decoration:blur:vibrancy", 0.30),
+    "animations.enabled": (B(), "animations:enabled", True),
+    "animations.speed": (F(0.5, 2), None, 1.0),
+    "animations.windows": (E("popin", "slide", "fade"), None, "popin"),
+    "animations.workspaces": (E("fade", "slide", "slidefade"), None, "fade"),
+    "input.natural_scroll": (B(), "input:touchpad:natural_scroll", True),
+    "input.tap_to_click": (B(), "input:touchpad:tap_to_click", True),
+    "input.disable_while_typing": (B(), "input:touchpad:disable_while_typing", True),
+    "input.scroll_factor": (F(0.2, 3), "input:touchpad:scroll_factor", 1.0),
+    "input.sensitivity": (F(-1, 1), "input:sensitivity", 0.0),
+    "input.repeat_rate": (I(10, 60), "input:repeat_rate", 25),
+    "input.repeat_delay": (I(150, 1000), "input:repeat_delay", 600),
+    "input.kb_layout": (S(r"[a-z]{2,3}(,[a-z]{2,3}){0,3}"), "input:kb_layout", "us"),
+    "nightlight.enabled": (B(), None, False),
+    "nightlight.temperature": (I(2500, 6000), None, 4000),
+    "nightlight.schedule": (B(), None, False),
+    "nightlight.from": (S(r"([01]\d|2[0-3]):[0-5]\d"), None, "20:00"),
+    "nightlight.to": (S(r"([01]\d|2[0-3]):[0-5]\d"), None, "07:00"),
+    "shell.reduceMotion": (B(), None, False),
+    "shell.reduceTransparency": (B(), None, False),
+    "shell.glass": (F(0.2, 0.85), None, 0.42),
+    "theme.mode": (E("dark", "light"), None, "dark"),
+    "theme.type": (E("scheme-tonal-spot", "scheme-content", "scheme-expressive", "scheme-fidelity",
+                     "scheme-fruit-salad", "scheme-monochrome", "scheme-neutral", "scheme-rainbow",
+                     "scheme-vibrant"), None, "scheme-tonal-spot"),
+    "theme.contrast": (F(-0.5, 1), None, 0.0),
+    "theme.accent": (S(r"#[0-9a-fA-F]{6}|"), None, ""),
+    "bar.order": (L(*BAR_ITEMS), None, list(BAR_ITEMS)),
+    "bar.hidden": (L(*BAR_ITEMS[:-2]), None, []),
+    "bar.appMenus": (B(), None, True),
+    "bar.workspaces": (B(), None, True),
+    "bar.background": (B(), None, True),
+    "bar.autohide": (B(), None, False),
+    "bar.clockDate": (B(), None, True),
+    "bar.clock24": (B(), None, False),
+    "bar.clockSeconds": (B(), None, False),
+    "bar.batteryPercent": (B(), None, True),
+    "idle.dim": (I(0, 7200), None, 150),
+    "idle.lock": (I(0, 7200), None, 300),
+    "idle.screen_off": (I(0, 7200), None, 330),
+    "idle.suspend": (I(0, 14400), None, 900),
+}
+
+
+class Invalid(Exception):
+    pass
+
+
+def check(rule, value):
+    """Return value converted to the rule's type, or raise Invalid."""
+    kind = rule["type"]
+    if kind == "list":
+        items = value if isinstance(value, list) else [v for v in str(value).split(",") if v]
+        unknown = [v for v in items if v not in rule["choices"]]
+        if unknown:
+            raise Invalid(f"unknown item: {unknown[0]}")
+        return list(dict.fromkeys(items))
+    if kind == "bool":
+        if value in (True, False):
+            return value
+        if str(value).lower() in ("true", "1", "on"):
+            return True
+        if str(value).lower() in ("false", "0", "off"):
+            return False
+        raise Invalid(f"not a boolean: {value}")
+    if kind in ("int", "float"):
+        try:
+            n = float(value)
+        except (TypeError, ValueError):
+            raise Invalid(f"not a number: {value}")
+        if not math.isfinite(n) or not rule["min"] <= n <= rule["max"]:
+            raise Invalid(f"{value} is outside {rule['min']}..{rule['max']}")
+        return int(round(n)) if kind == "int" else round(n, 3)
+    value = str(value)
+    if kind == "enum":
+        if value not in rule["choices"]:
+            raise Invalid(f"{value} is not one of {', '.join(rule['choices'])}")
+        return value
+    if not re.fullmatch(rule["pattern"], value):
+        raise Invalid(f"bad value: {value}")
+    return value
+
+
+# ---------------- store ----------------
+
+def load():
+    """The store as a flat {key: value} dict plus monitors. Invalid entries are ignored."""
+    try:
+        raw = json.loads(STORE.read_text())
+    except (OSError, ValueError):
+        return {}, {}
+    flat = {}
+    for key, (rule, _, _) in SCHEMA.items():
+        section, name = key.split(".", 1)
+        value = raw.get(section, {}).get(name) if isinstance(raw.get(section), dict) else None
+        if value is None:
+            continue
+        try:
+            flat[key] = check(rule, value)
+        except Invalid:
+            pass
+    monitors = {}
+    for name, m in (raw.get("monitors") or {}).items():
+        try:
+            monitors[name] = check_monitor(name, m.get("mode"), m.get("scale"), m.get("position"))
+        except (Invalid, AttributeError):
+            pass
+    return flat, monitors
+
+
+def atomic(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix="." + path.name)
+    with os.fdopen(fd, "w") as f:
+        f.write(text)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+
+
+def save(flat, monitors):
+    out = {}
+    for key, value in sorted(flat.items()):
+        section, name = key.split(".", 1)
+        out.setdefault(section, {})[name] = value
+    if monitors:
+        out["monitors"] = monitors
+    atomic(STORE, json.dumps(out, indent=2) + "\n")
+
+
+def check_monitor(name, mode, scale, position):
+    if not re.fullmatch(r"[A-Za-z0-9-]+", str(name)):
+        raise Invalid(f"bad output name: {name}")
+    if not re.fullmatch(r"preferred|\d{3,5}x\d{3,5}(@\d{2,3}(\.\d+)?)?", str(mode)):
+        raise Invalid(f"bad mode: {mode}")
+    if not re.fullmatch(r"auto|-?\d{1,6}x-?\d{1,6}", str(position)):
+        raise Invalid(f"bad position: {position}")
+    return {"mode": str(mode), "scale": check(F(0.5, 3), scale), "position": str(position)}
+
+
+# ---------------- live values ----------------
+
+def run(*cmd, check_=False):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return r.stdout if r.returncode == 0 or not check_ else ""
+
+
+def getoption(name):
+    try:
+        o = json.loads(run("hyprctl", "getoption", name, "-j"))
+    except ValueError:
+        return None
+    for field in ("int", "float", "bool"):
+        if field in o:
+            return o[field]
+    if "css" in o:
+        return int(str(o["css"]).split()[0])
+    if "str" in o:
+        return "" if o["str"] == "[[EMPTY]]" else o["str"]
+    return None
+
+
+def idle_live():
+    """Current timeouts from hypr/hypridle.conf (read only). 0 = never."""
+    found = {"idle.dim": 0, "idle.lock": 0, "idle.screen_off": 0, "idle.suspend": 0}
+    try:
+        text = (HYPR / "hypridle.conf").read_text()
+    except OSError:
+        return found
+    for block in re.findall(r"listener\s*\{(.*?)\n\}", text, re.S):
+        key = idle_role(block)
+        t = re.search(r"timeout\s*=\s*(\d+)", block)
+        if key and t:
+            found[key] = int(t.group(1))
+    return found
+
+
+def idle_role(block):
+    action = re.search(r"on-timeout\s*=\s*(.*)", block)
+    action = action.group(1) if action else ""
+    if "brightnessctl" in action and "dpms" not in action:
+        return "idle.dim"
+    if "lock-session" in action or "hyprlock" in action:
+        return "idle.lock"
+    if "dpms" in action:
+        return "idle.screen_off"
+    if "suspend" in action:
+        return "idle.suspend"
+    return None
+
+
+def live_style(key, default):
+    leaf, table = ("windowsIn", WINDOW_STYLES) if key == "animations.windows" else ("workspaces", SPACE_STYLES)
+    try:
+        style = next(a["style"] for a in json.loads(run("hyprctl", "animations", "-j"))[0] if a["name"] == leaf)
+    except (ValueError, LookupError, StopIteration, TypeError):
+        return default
+    return next((name for name, value in table.items() if value == style), default)
+
+
+def live_shell(key, default):
+    """Values set outside the store (GNOME keys, the reduce-transparency flag file)."""
+    iface = "org.gnome.desktop.interface"
+    if key == "shell.reduceMotion":
+        return REDUCE_FLAG.exists() or "false" in run("gsettings", "get", iface, "enable-animations")
+    if key in ("animations.windows", "animations.workspaces"):
+        return live_style(key, default)
+    if key == "shell.reduceTransparency":
+        return (CONFIG / "quickshell" / "reduce-transparency").exists()
+    if key == "theme.mode":
+        return "light" if "light" in run("gsettings", "get", iface, "color-scheme") else default
+    return default
+
+
+def state():
+    flat, monitors = load()
+    idle = idle_live()
+    values = {}
+    for key, (rule, option, default) in SCHEMA.items():
+        if key in flat:
+            value = flat[key]
+        elif option:
+            value = getoption(option)
+            value = default if value is None else value
+            if rule["type"] == "float":
+                value = round(float(value), 3)
+        else:
+            value = idle[key] if key in idle else live_shell(key, default)
+        values[key] = {"value": value, "changed": key in flat}
+    return {"values": values, "monitors": monitors, "errors": config_errors()}
+
+
+# ---------------- generators ----------------
+
+def lua(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(v)
+    return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def lua_table(tree, depth=1):
+    pad = "    " * depth
+    lines = []
+    for k, v in tree.items():
+        body = lua_table(v, depth + 1) if isinstance(v, dict) else lua(v)
+        lines.append(f"{pad}{k} = {body},")
+    return "{\n" + "\n".join(lines) + "\n" + "    " * (depth - 1) + "}"
+
+
+def nightlight_on(flat, now=None):
+    if flat.get("nightlight.schedule"):
+        now = now or time.strftime("%H:%M")
+        start, end = flat.get("nightlight.from", "20:00"), flat.get("nightlight.to", "07:00")
+        return start <= now < end if start <= end else (now >= start or now < end)
+    return flat.get("nightlight.enabled", False)
+
+
+def shader(kelvin):
+    t = kelvin / 100
+    r = 1.0 if t <= 66 else min(1, 1.292936 * (t - 60) ** -0.1332047592)
+    g = min(1, 0.3900815788 * math.log(t) - 0.6318414438) if t <= 66 else min(1, 1.129890861 * (t - 60) ** -0.0755148492)
+    b = 1.0 if t >= 66 else 0.0 if t <= 19 else max(0, min(1, 0.5432067891 * math.log(t - 10) - 1.1962540891))
+    return f"""#version 300 es
+precision highp float;
+in vec2 v_texcoord;
+uniform sampler2D tex;
+out vec4 fragColor;
+void main() {{
+    vec4 c = texture(tex, v_texcoord);
+    fragColor = vec4(c.rgb * vec3({r:.4f}, {g:.4f}, {b:.4f}), c.a);
+}}
+"""
+
+
+ANIMATION_PATCH = """
+-- Re-run conf/animations.lua with a time scale and styles, so it stays the single source of the curves.
+do
+    local f = %(factor)s
+    local styles = { %(styles)s }
+    local patched = setmetatable({
+        curve = function(name, t)
+            if t.type == "spring" then
+                t.stiffness, t.damping = t.stiffness / (f * f), t.damping / f
+            end
+            return hl.curve(name, t)
+        end,
+        animation = function(t)
+            if t.speed then t.speed = t.speed * f end
+            t.style = styles[t.leaf] or t.style
+            return hl.animation(t)
+        end,
+    }, { __index = hl })
+    local chunk = loadfile(os.getenv("HOME") .. "/.config/hypr/conf/animations.lua", "t", setmetatable({ hl = patched }, { __index = _G }))
+    if chunk then chunk() end
+end
+"""
+
+
+def build_lua(flat, monitors):
+    out = ["-- Generated by hypr-settings (the Settings app). Do not edit: changes are overwritten.",
+           "-- Required last from hyprland.lua. Holds only what was changed in Settings.",
+           "",
+           f'hl.window_rule({{ name = "settings-window", match = {{ class = "^{APP_ID.replace(".", "[.]")}$" }}, float = true, center = true, size = "900 660", rounding = 20 }})']
+    tree = {}
+    for key, value in sorted(flat.items()):
+        option = SCHEMA[key][1]
+        if not option:
+            continue
+        node = tree
+        parts = option.split(":")
+        for part in parts[:-1]:
+            node = node.setdefault(part, {})
+        node[parts[-1]] = value
+    if nightlight_on(flat):
+        tree.setdefault("decoration", {})["screen_shader"] = str(SHADER)
+    if tree:
+        out.append("\nhl.config(" + lua_table(tree) + ")")
+    speed = flat.get("animations.speed", 1.0)
+    styles = {}
+    if "animations.windows" in flat:
+        s = WINDOW_STYLES[flat["animations.windows"]]
+        styles.update(windowsIn=s, windowsOut=s)
+    if "animations.workspaces" in flat:
+        s = SPACE_STYLES[flat["animations.workspaces"]]
+        styles.update(workspaces=s, workspacesIn=s, workspacesOut=s)
+    if speed != 1.0 or styles:
+        out.append(ANIMATION_PATCH % {"factor": repr(round(1 / speed, 4)),
+                                      "styles": ", ".join(f'{k} = "{v}"' for k, v in styles.items())})
+    for name, m in sorted(monitors.items()):
+        out.append(f'\nhl.monitor({{ output = {lua(name)}, mode = {lua(m["mode"])}, position = {lua(m["position"])}, scale = {lua(m["scale"])} }})')
+    return "\n".join(out) + "\n"
+
+
+# ---------------- apply ----------------
+
+def config_errors():
+    if DRY:
+        return ""
+    try:
+        return "\n".join(e for e in json.loads(run("hyprctl", "configerrors", "-j")) if e.strip())
+    except ValueError:
+        return ""
+
+
+def write_hypr(flat, monitors, reload=True):
+    """Write shader and user-settings.lua, reload, and roll back if Hyprland reports new errors."""
+    if nightlight_on(flat):
+        atomic(SHADER, shader(flat.get("nightlight.temperature", 4000)))
+    text = build_lua(flat, monitors)
+    with tempfile.NamedTemporaryFile("w", suffix=".lua") as f:
+        f.write(text)
+        f.flush()
+        r = subprocess.run(["luac", "-p", f.name], capture_output=True, text=True)
+        if r.returncode:
+            raise Invalid("generated Lua does not parse: " + r.stderr.strip())
+    old = LUA.read_text() if LUA.exists() else None
+    shader_changed = nightlight_on(flat)
+    if text == old and not shader_changed:
+        return
+    before = config_errors()
+    atomic(LUA, text)
+    if DRY or not reload:
+        return
+    run("hyprctl", "reload")
+    after = config_errors()
+    if after and not before:
+        atomic(LUA, old if old is not None else build_lua({}, {}))
+        run("hyprctl", "reload")
+        raise Invalid("Hyprland rejected the change: " + after.splitlines()[0])
+
+
+def nightlight_timer(on):
+    service, timer = UNITS / "hypr-settings-nightlight.service", UNITS / "hypr-settings-nightlight.timer"
+    if on == timer.exists():
+        return
+    if on:
+        atomic(service, f"[Unit]\nDescription=Night light schedule (Settings app)\n\n[Service]\nType=oneshot\nExecStart={SELF} tick\n")
+        atomic(timer, "[Unit]\nDescription=Night light schedule (Settings app)\n\n[Timer]\nOnCalendar=*-*-* *:*:00\nAccuracySec=5s\n\n[Install]\nWantedBy=timers.target\n")
+        if not DRY:
+            run("systemctl", "--user", "daemon-reload")
+            run("systemctl", "--user", "enable", "--now", timer.name)
+    else:
+        if not DRY:
+            run("systemctl", "--user", "disable", "--now", timer.name)
+        timer.unlink(missing_ok=True)
+        service.unlink(missing_ok=True)
+        if not DRY:
+            run("systemctl", "--user", "daemon-reload")
+
+
+def idle_conf(flat):
+    """hypridle.conf with the chosen timeouts; a timeout of 0 drops that listener."""
+    text = (HYPR / "hypridle.conf").read_text()
+
+    def swap(match):
+        block = match.group(0)
+        key = idle_role(block)
+        if key not in flat:
+            return block
+        if flat[key] == 0:
+            return ""
+        return re.sub(r"(timeout\s*=\s*)\d+", lambda m: m.group(1) + str(flat[key]), block, count=1)
+
+    body = re.sub(r"listener\s*\{.*?\n\}", swap, text, flags=re.S)
+    return "# Generated by hypr-settings from hypr/hypridle.conf. Do not edit.\n" + body
+
+
+def apply_idle(flat):
+    wanted = any(k.startswith("idle.") for k in flat)
+    if not wanted and not DROPIN.exists():
+        return
+    if wanted:
+        atomic(IDLE_OUT, idle_conf(flat))
+        atomic(DROPIN, f"[Service]\nExecStartPre={SELF} idle-conf\nExecStart=\nExecStart=/usr/bin/hypridle -c {IDLE_OUT}\n")
+    else:
+        DROPIN.unlink()
+        IDLE_OUT.unlink(missing_ok=True)
+    if not DRY:
+        run("systemctl", "--user", "daemon-reload")
+        run("systemctl", "--user", "try-restart", "hypridle.service")
+
+
+def gtk_mode(flat):
+    light = flat.get("theme.mode") == "light"
+    iface = "org.gnome.desktop.interface"
+    run("gsettings", "set", iface, "color-scheme", "prefer-light" if light else "prefer-dark")
+    run("gsettings", "set", iface, "gtk-theme", "adw-gtk3" if light else "adw-gtk3-dark")
+
+
+def apply_shell(flat, changed):
+    """GNOME keys that apps and the shell already follow."""
+    if any(k.startswith("theme.") for k in changed):
+        # theme-apply.service sets the dark GTK theme at every login; a light choice has to run after it
+        if flat.get("theme.mode") == "light":
+            atomic(THEME_DROPIN, f"[Service]\nExecStartPost={SELF} gtk-mode\n")
+        else:
+            THEME_DROPIN.unlink(missing_ok=True)
+        if not DRY:
+            run("systemctl", "--user", "daemon-reload")
+    if DRY:
+        return
+    iface = "org.gnome.desktop.interface"
+    if "shell.reduceMotion" in changed:
+        run("gsettings", "set", iface, "enable-animations", "false" if flat.get("shell.reduceMotion") else "true")
+        if flat.get("shell.reduceMotion"):
+            REDUCE_FLAG.parent.mkdir(parents=True, exist_ok=True)
+            REDUCE_FLAG.touch()
+        else:
+            REDUCE_FLAG.unlink(missing_ok=True)
+        run("hyprctl", "reload")
+    if any(k.startswith("theme.") for k in changed):
+        gtk_mode(flat)
+        wall = HOME / ".local/state/dotfiles/wallpaper"
+        if wall.exists():
+            run(str(HOME / ".local/bin/wallpaper"), "restore")
+
+
+def apply(flat, monitors, changed):
+    if any(SCHEMA.get(k, (None, "x"))[1] or k.startswith(("animations.", "nightlight.", "monitors")) for k in changed):
+        write_hypr(flat, monitors)
+    if any(k.startswith("nightlight.") for k in changed):
+        nightlight_timer(flat.get("nightlight.schedule", False))
+    if any(k.startswith("idle.") for k in changed):
+        apply_idle(flat)
+    apply_shell(flat, changed)
+
+
+def matugen_args():
+    """Lines for the wallpaper script: global flags, then the accent (empty = colors from the image)."""
+    flat, _ = load()
+    flags = ["--mode", flat.get("theme.mode", "dark")]
+    if flat.get("theme.type", "scheme-tonal-spot") != "scheme-tonal-spot":
+        flags += ["--type", flat["theme.type"]]
+    if flat.get("theme.contrast", 0) != 0:
+        flags += ["--contrast", str(flat["theme.contrast"])]
+    print(" ".join(flags))
+    print(flat.get("theme.accent", ""))
+
+
+def commit(flat, monitors, changed):
+    old_flat, old_monitors = load()
+    save(flat, monitors)
+    try:
+        apply(flat, monitors, changed)
+    except Exception:
+        save(old_flat, old_monitors)
+        raise
+
+
+def monitor_revert(token=None):
+    """Put the displays back as they were before the last monitor-try."""
+    try:
+        pending = json.loads(PENDING.read_text())
+    except (OSError, ValueError):
+        return
+    if token and pending.get("token") != token:
+        return
+    PENDING.unlink(missing_ok=True)
+    flat, _ = load()
+    commit(flat, pending.get("monitors", {}), ["monitors"])
+
+
+def monitor_try(flat, monitors, name, mode, scale, position, seconds):
+    entry = check_monitor(name, mode, scale, position)
+    wait = check(I(5, 120), seconds)
+    token = str(time.time_ns())
+    previous = monitors
+    if PENDING.exists():
+        previous = json.loads(PENDING.read_text()).get("monitors", monitors)
+    atomic(PENDING, json.dumps({"token": token, "monitors": previous}))
+    # armed before applying: the screen comes back even if the app or this process dies
+    subprocess.Popen([sys.executable, __file__, "monitor-revert-after", token, str(wait)],
+                     start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    commit(flat, dict(monitors, **{name: entry}), ["monitors"])
+
+
+def open_app(page):
+    app = str(CONFIG / "hypr-settings" / "app")
+    r = subprocess.run(["qs", "-p", app, "ipc", "call", "settings", "open", page], capture_output=True, timeout=10)
+    if r.returncode == 0:
+        run("hyprctl", "dispatch", f'hl.dsp.focus({{ window = "class:{APP_ID}" }})')
+        return
+    if not LUA.exists():  # fresh install: the window rule lives in the generated file
+        write_hypr(*load())
+    env = dict(os.environ, SETTINGS_PAGE=page)
+    subprocess.run(["qs", "-p", app, "--no-duplicate", "--daemonize"], env=env)
+
+
+def main(argv):
+    cmd, args = (argv[0], argv[1:]) if argv else ("", [])
+    if cmd == "open":
+        open_app(args[0] if args else "")
+        return
+    if cmd == "state":
+        print(json.dumps(state()))
+        return
+    if cmd == "matugen-args":
+        matugen_args()
+        return
+    flat, monitors = load()
+    if cmd == "gtk-mode":
+        gtk_mode(flat)
+    elif cmd == "idle-conf":
+        atomic(IDLE_OUT, idle_conf(flat))
+    elif cmd == "tick":
+        current = LUA.read_text() if LUA.exists() else ""
+        if nightlight_on(flat) != ("screen_shader" in current):
+            write_hypr(flat, monitors)
+    elif cmd == "apply":
+        write_hypr(flat, monitors)
+        nightlight_timer(flat.get("nightlight.schedule", False))
+        apply_idle(flat)
+    elif cmd == "set" and args and len(args) % 2 == 0:
+        changed = []
+        for key, value in zip(args[::2], args[1::2]):
+            if key not in SCHEMA:
+                raise Invalid(f"unknown key: {key}")
+            flat[key] = check(SCHEMA[key][0], value)
+            changed.append(key)
+        commit(flat, monitors, changed)
+    elif cmd in ("unset", "reset"):
+        if cmd == "unset":
+            changed = [k for k in args if k in flat]
+        else:
+            section = args[0] if args else ""
+            changed = [k for k in flat if not section or k.startswith(section + ".")]
+            if section in ("", "monitors") and monitors:
+                monitors = {}
+                changed.append("monitors")
+        for k in changed:
+            flat.pop(k, None)
+        if changed:
+            commit(flat, monitors, changed)
+    elif cmd == "monitor" and len(args) == 2 and args[1] == "reset":
+        if monitors.pop(args[0], None) is not None:
+            commit(flat, monitors, ["monitors"])
+    elif cmd == "monitor" and len(args) == 4:
+        monitors[args[0]] = check_monitor(args[0], args[1], args[2], args[3])
+        commit(flat, monitors, ["monitors"])
+    elif cmd == "monitor-try" and len(args) == 5:
+        monitor_try(flat, monitors, *args)
+    elif cmd == "monitor-keep":
+        PENDING.unlink(missing_ok=True)
+    elif cmd == "monitor-revert":
+        monitor_revert()
+    elif cmd == "monitor-revert-after" and len(args) == 2:
+        time.sleep(float(args[1]))
+        monitor_revert(args[0])
+    else:
+        print(__doc__, file=sys.stderr)
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except Invalid as e:
+        print(e, file=sys.stderr)
+        sys.exit(1)

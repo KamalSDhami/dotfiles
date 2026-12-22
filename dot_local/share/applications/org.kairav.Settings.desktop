@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=System Settings
+GenericName=Settings
+Comment=Wi-Fi, Bluetooth, appearance, desktop, displays and more
+Exec=/home/kamal/.local/bin/hypr-settings open
+Icon=preferences-system
+Terminal=false
+Categories=Settings;
+Keywords=wifi;bluetooth;display;wallpaper;theme;preferences;control panel;
+StartupWMClass=org.kairav.Settings

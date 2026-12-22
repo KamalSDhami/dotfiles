@@ -29,9 +29,15 @@ Singleton {
     readonly property int radiusControl: 10
     readonly property int radiusRow: 8
 
-    // Reduce Motion (gentle: opacity only) and Reduce Transparency (solid surfaces). Read once at start.
-    property bool reduceMotion: false
-    property bool solidSurfaces: false
+    // Reduce Motion (gentle: opacity only) and Reduce Transparency (solid surfaces).
+    // The Settings app's choice (prefs, from hypr-settings/settings.json) wins over gsettings and the flag file.
+    property var prefs: ({})
+    property var bar: ({})   // menu bar choices from the Settings app
+    property bool systemReduceMotion: false
+    property bool systemSolid: false
+    readonly property bool reduceMotion: prefs.reduceMotion !== undefined ? prefs.reduceMotion === true : systemReduceMotion
+    readonly property bool solidSurfaces: prefs.reduceTransparency !== undefined ? prefs.reduceTransparency === true : systemSolid
+    readonly property real tint: typeof prefs.glass === "number" ? Math.max(0.2, Math.min(0.85, prefs.glass)) : 0.42
     readonly property real motionScale: reduceMotion ? 0 : 1
     readonly property var easeOut: [0.23, 1, 0.32, 1, 1, 1]
     readonly property var easeDrawer: [0.32, 0.72, 0, 1, 1, 1]
@@ -82,9 +88,9 @@ Singleton {
     readonly property color fgDim: alpha(fg, 0.62)
     readonly property color fgFaint: alpha(fg, 0.36)
     readonly property color glassBase: "#1c1c1e"
-    readonly property color barFill: alpha(glassBase, solidSurfaces ? 0.96 : 0.46)
-    readonly property color glass: alpha(glassBase, solidSurfaces ? 0.96 : 0.42)
-    readonly property color glassHigh: alpha(glassBase, solidSurfaces ? 0.96 : 0.58)
+    readonly property color barFill: alpha(glassBase, bar.background === false ? 0 : solidSurfaces ? 0.96 : tint + 0.04)
+    readonly property color glass: alpha(glassBase, solidSurfaces ? 0.96 : tint)
+    readonly property color glassHigh: alpha(glassBase, solidSurfaces ? 0.96 : Math.min(0.96, tint + 0.16))
     readonly property color card: alpha(fg, 0.10)
     readonly property color cardTop: alpha(fg, 0.13)
     readonly property color cardHover: alpha(fg, 0.16)
@@ -113,13 +119,29 @@ Singleton {
         }
     }
 
+    FileView {
+        path: root.home + "/.config/hypr-settings/settings.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const s = JSON.parse(text())
+                root.prefs = s.shell || {}
+                root.bar = s.bar || {}
+            } catch (e) { console.warn("settings.json: " + e) }
+            system.running = true
+        }
+    }
+
     Process {
+        id: system
         running: true
         command: ["sh", "-c", "gsettings get org.gnome.desktop.interface enable-animations 2>/dev/null; [ -e \"$HOME/.config/quickshell/reduce-transparency\" ] && echo solid"]
         stdout: StdioCollector {
             onStreamFinished: {
-                root.reduceMotion = text.indexOf("false") >= 0
-                root.solidSurfaces = text.indexOf("solid") >= 0
+                root.systemReduceMotion = text.indexOf("false") >= 0
+                root.systemSolid = text.indexOf("solid") >= 0
             }
         }
     }

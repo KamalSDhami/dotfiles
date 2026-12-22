@@ -114,7 +114,17 @@ apply() {
         sddm_sync "$file" >/dev/null 2>&1 &
     fi
 
-    matugen --config "$MATUGEN_CONFIG" --mode dark image --source-color-index 0 "$file" >/dev/null
+    # Settings app choices (light/dark, color style, contrast, accent). Without any, this is --mode dark.
+    local flags="" accent=""
+    { read -r flags; read -r accent; } < <("$HOME/.local/bin/hypr-settings" matugen-args 2>/dev/null) || true
+    [ -n "$flags" ] || flags="--mode dark"
+    if [ -n "$accent" ]; then
+        # palette from the chosen accent; {{image}} (lock screen wallpaper) is passed in by hand
+        matugen --config "$MATUGEN_CONFIG" $flags color hex "$accent" --import-json-string \
+            "$(python3 -c 'import json,sys; print(json.dumps({"image": sys.argv[1]}))' "$file")" >/dev/null
+    else
+        matugen --config "$MATUGEN_CONFIG" $flags image --source-color-index 0 "$file" >/dev/null
+    fi
     "$HOME/.local/bin/theme-reload" >/dev/null 2>&1 || true
 }
 

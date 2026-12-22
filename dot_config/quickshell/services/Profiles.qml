@@ -39,7 +39,7 @@ Singleton {
     }
 
     function sync() {
-        if (!stateLoaded || !available) return
+        if (!Sys.watchdog || !stateLoaded || !available) return
         if (Sys.batteryReady && !Sys.pluggedIn && Sys.level <= 20 && !autoHandled) {
             autoHandled = true
             if (current !== "power-saver") {

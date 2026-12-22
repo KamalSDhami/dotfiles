@@ -1,0 +1,19 @@
+singleton Store Store.qml
+singleton Nav Nav.qml
+singleton Popups Popups.qml
+singleton Net Net.qml
+Sheet Sheet.qml
+Page Page.qml
+Group Group.qml
+SettingRow SettingRow.qml
+Btn Btn.qml
+Segmented Segmented.qml
+Select Select.qml
+Slide Slide.qml
+Field Field.qml
+Toggle Toggle.qml
+KeyToggle KeyToggle.qml
+KeySlider KeySlider.qml
+KeySelect KeySelect.qml
+ResetRow ResetRow.qml
+Note Note.qml
