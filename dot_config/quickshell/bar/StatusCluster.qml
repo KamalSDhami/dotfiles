@@ -14,10 +14,18 @@ Row {
 
     BarButton {
         anchors.verticalCenter: parent.verticalCenter
+        visible: KeepAwake.on
+        padding: 6
+        onClicked: KeepAwake.toggle()
+        Icon { anchors.verticalCenter: parent.verticalCenter; name: "coffee"; size: 16; bold: true }
+    }
+    BarButton {
+        anchors.verticalCenter: parent.verticalCenter
         visible: Sys.hasBattery
         padding: 7
         active: Ui.open === "battery"
         onClicked: Ui.toggleBattery()
+        Component.onCompleted: Ui.batteryButton = this
         Row {
             height: parent.height
             spacing: 3

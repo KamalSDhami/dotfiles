@@ -7,24 +7,24 @@ PanelOverlay {
     id: win
     name: "battery"
     panelWidth: 300
-    panelHeight: col.implicitHeight + 24
-    onActiveChanged: if (active) Profiles.refresh()
+    panelHeight: col.implicitHeight + Theme.pad * 2
+    onActiveChanged: if (active) { anchorX = Ui.batteryAnchor(); Profiles.refresh() }
 
-    Glass { anchors.fill: parent }
+    Glass { anchors.fill: parent; radius: Theme.radiusSheet }
 
     Column {
         id: col
-        x: 12
-        y: 12
-        width: parent.width - 24
-        spacing: 10
+        x: Theme.pad
+        y: Theme.pad
+        width: parent.width - Theme.pad * 2
+        spacing: Theme.gap
 
         Card {
             width: parent.width
             height: 76
-            radius: 22
+            radius: Theme.radiusCard
             Icon { x: 16; y: 16; name: Sys.batteryGlyph; size: 26; bold: true; color: Sys.batteryPercent <= 15 && !Sys.charging ? Theme.error : Theme.fg }
-            Label { x: 54; y: 12; text: Math.round(Sys.batteryPercent) + "%"; font.pixelSize: 20; font.weight: Font.Bold; font.features: ({ "tnum": 1 }) }
+            Label { x: 54; y: 12; text: Math.round(Sys.batteryPercent) + "%"; font.pixelSize: 20; font.weight: Font.DemiBold; font.features: ({ "tnum": 1 }) }
             Label { x: 54; y: 40; width: parent.width - 66; text: Sys.batteryDetail; color: Theme.fgDim; font.pixelSize: 12; elide: Text.ElideRight }
         }
 
@@ -33,7 +33,7 @@ PanelOverlay {
         Card {
             width: parent.width
             height: Profiles.available ? Profiles.modes.length * 40 + 8 : 44
-            radius: 22
+            radius: Theme.radiusCard
             Label {
                 visible: !Profiles.available
                 anchors.centerIn: parent
@@ -55,17 +55,52 @@ PanelOverlay {
                         height: 40
                         pressScale: 0.98
                         onClicked: Profiles.set(modelData.id)
-                        Rectangle { anchors.fill: parent; radius: 18; color: opt.pressed ? Theme.pressFill : opt.hovered ? Theme.hoverFill : "transparent" }
+                        Rectangle { anchors.fill: parent; radius: Theme.radiusCard - 4; color: opt.pressed ? Theme.pressFill : opt.hovered ? Theme.hoverFill : "transparent" }
                         Rectangle {
                             x: 8; anchors.verticalCenter: parent.verticalCenter
                             width: 26; height: 26; radius: 13
-                            color: opt.sel ? Theme.primary : Theme.alpha(Theme.fg, 0.13)
-                            Icon { anchors.centerIn: parent; name: opt.modelData.icon; size: 14; filled: opt.sel; color: opt.sel ? Theme.primaryFg : Theme.fg }
+                            color: opt.sel ? "#ffffff" : Theme.alpha(Theme.fg, 0.13)
+                            Icon { anchors.centerIn: parent; name: opt.modelData.icon; size: 14; filled: opt.sel; color: opt.sel ? Theme.accent : Theme.fg }
                         }
                         Label { x: 44; anchors.verticalCenter: parent.verticalCenter; text: opt.modelData.label; font.weight: opt.sel ? Font.DemiBold : Font.Normal }
                         Icon { visible: opt.sel; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; name: "check"; size: 14; bold: true }
                     }
                 }
+            }
+        }
+
+        Card {
+            id: awake
+            width: parent.width
+            height: 56
+            radius: Theme.radiusCard
+            hovered: awakeArea.hovered
+            Pressable {
+                id: awakeArea
+                anchors.fill: parent
+                pressScale: 0.98
+                onClicked: KeepAwake.toggle()
+            }
+            Rectangle {
+                x: 12; anchors.verticalCenter: parent.verticalCenter
+                width: 32; height: 32; radius: 16
+                color: KeepAwake.on ? "#ffffff" : Theme.alpha(Theme.fg, 0.13)
+                Behavior on color { ColorAnimation { duration: 180 } }
+                Icon { anchors.centerIn: parent; name: "coffee"; size: 17; filled: KeepAwake.on; color: KeepAwake.on ? Theme.accent : Theme.fg }
+            }
+            Column {
+                x: 54
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 54 - 70
+                Label { width: parent.width; text: "Keep Awake"; font.weight: Font.Medium; elide: Text.ElideRight }
+                Label { width: parent.width; text: KeepAwake.on ? "Screen stays on" : "No dim, lock or sleep"; color: Theme.fgDim; font.pixelSize: 12; elide: Text.ElideRight }
+            }
+            Switch {
+                anchors.right: parent.right
+                anchors.rightMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+                checked: KeepAwake.on
+                onToggled: KeepAwake.toggle()
             }
         }
     }

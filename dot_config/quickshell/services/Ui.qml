@@ -10,6 +10,7 @@ Singleton {
     property string menu: ""
     property string ccPage: ""
     property real menuX: 0
+    property var batteryButton: null
     property var trayItem: null
     property real trayRight: 0
 
@@ -22,6 +23,11 @@ Singleton {
         if (open === "control" && ccPage === page) { close(); return }
         ccPage = page
         open = "control"
+    }
+    function batteryAnchor() {
+        if (!batteryButton) return -1
+        const p = batteryButton.mapToItem(null, batteryButton.width / 2, 0)
+        return p ? p.x : -1
     }
     function toggleBattery() { open = open === "battery" ? "" : "battery" }
     function close() { open = ""; menu = ""; trayItem = null }

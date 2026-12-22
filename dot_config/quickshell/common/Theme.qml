@@ -15,9 +15,24 @@ Singleton {
     // ---- design tokens ----
     readonly property string fontFamily: "Inter"
     readonly property int barHeight: 26
-    readonly property int radiusPanel: 26
-    readonly property int radiusCard: 18
+
+    // Radius system, concentric: outer = inner + padding. Control Center panel 40 = capsule tile 28 + padding 12.
+    readonly property int pad: 12
+    readonly property int gap: 10
+    readonly property int tileHeight: 56
+    readonly property int radiusTile: 28
+    readonly property int radiusPanel: radiusTile + pad
+    readonly property int radiusCard: 22
+    readonly property int radiusSheet: radiusCard + pad
+    readonly property int radiusMenu: 11
+    readonly property int radiusMenuRow: 6
     readonly property int radiusControl: 10
+    readonly property int radiusRow: 8
+
+    // Reduce Motion (gentle: opacity only) and Reduce Transparency (solid surfaces). Read once at start.
+    property bool reduceMotion: false
+    property bool solidSurfaces: false
+    readonly property real motionScale: reduceMotion ? 0 : 1
     readonly property var easeOut: [0.23, 1, 0.32, 1, 1, 1]
     readonly property var easeDrawer: [0.32, 0.72, 0, 1, 1, 1]
     readonly property var easeInOut: [0.77, 0, 0.175, 1, 1, 1]
@@ -39,16 +54,8 @@ Singleton {
     Behavior on secondaryContainerFg { ColorAnimation { duration: 500; easing.type: Easing.OutCubic } }
     property color tertiary: "#e3bada"
     Behavior on tertiary { ColorAnimation { duration: 500; easing.type: Easing.OutCubic } }
-    property color error: "#ffb4ab"
-    Behavior on error { ColorAnimation { duration: 500; easing.type: Easing.OutCubic } }
-    property color errorFg: "#690005"
-    Behavior on errorFg { ColorAnimation { duration: 500; easing.type: Easing.OutCubic } }
     property color surface: "#121318"
     Behavior on surface { ColorAnimation { duration: 500; easing.type: Easing.OutCubic } }
-    property color fg: "#e3e1e9"
-    Behavior on fg { ColorAnimation { duration: 500; easing.type: Easing.OutCubic } }
-    property color fgDim: "#c5c6d0"
-    Behavior on fgDim { ColorAnimation { duration: 500; easing.type: Easing.OutCubic } }
     property color surfaceContainerLowest: "#0d0e13"
     Behavior on surfaceContainerLowest { ColorAnimation { duration: 500; easing.type: Easing.OutCubic } }
     property color surfaceContainerLow: "#1a1b21"
@@ -68,30 +75,52 @@ Singleton {
     property color scrim: "#000000"
     Behavior on scrim { ColorAnimation { duration: 500; easing.type: Easing.OutCubic } }
 
-    // ---- derived surfaces (translucent, blurred by Hyprland layer rules) ----
+    // ---- neutral material: text is white, glass is a neutral grey over the blurred wallpaper ----
+    // The wallpaper colour reaches the UI through the compositor blur; only `accent` comes from matugen.
     function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
-    readonly property color barFill: alpha(surface, 0.62)
-    readonly property color glass: alpha(surfaceContainerLow, 0.66)
-    readonly property color glassHigh: alpha(surfaceContainer, 0.74)
-    readonly property color card: alpha(fg, 0.085)
-    readonly property color cardTop: alpha(fg, 0.125)
-    readonly property color cardHover: alpha(fg, 0.15)
+    readonly property color fg: "#ffffff"
+    readonly property color fgDim: alpha(fg, 0.62)
+    readonly property color fgFaint: alpha(fg, 0.36)
+    readonly property color glassBase: "#1c1c1e"
+    readonly property color barFill: alpha(glassBase, solidSurfaces ? 0.96 : 0.46)
+    readonly property color glass: alpha(glassBase, solidSurfaces ? 0.96 : 0.42)
+    readonly property color glassHigh: alpha(glassBase, solidSurfaces ? 0.96 : 0.58)
+    readonly property color card: alpha(fg, 0.10)
+    readonly property color cardTop: alpha(fg, 0.13)
+    readonly property color cardHover: alpha(fg, 0.16)
     readonly property color hairline: alpha(fg, 0.10)
     readonly property color hairlineStrong: alpha(fg, 0.16)
-    readonly property color hoverFill: alpha(fg, 0.11)
+    readonly property color hoverFill: alpha(fg, 0.12)
     readonly property color pressFill: alpha(fg, 0.18)
-    readonly property color fgFaint: alpha(fg, 0.5)
+
+    // one accent, from the wallpaper (matugen primary re-saturated, see quickshell-colors.json); used for active glyphs, switches, selection
+    property color accent: "#0a84ff"
+    Behavior on accent { ColorAnimation { duration: 500; easing.type: Easing.OutCubic } }
+    readonly property color accentFg: "#ffffff"
+    readonly property color destructive: "#ff453a"
+    readonly property color error: destructive
+    readonly property color errorFg: "#ffffff"
 
     // colors.json keys use Material names; "on*" cannot be QML property names.
     readonly property var renames: ({
-        onPrimary: "primaryFg", onPrimaryContainer: "primaryContainerFg", onSecondaryContainer: "secondaryContainerFg",
-        onError: "errorFg", onSurface: "fg", onSurfaceVariant: "fgDim"
+        onPrimary: "primaryFg", onPrimaryContainer: "primaryContainerFg", onSecondaryContainer: "secondaryContainerFg"
     })
     function apply(o) {
         for (const k in o) {
             const name = renames[k] || k
-            if (name in root && typeof o[k] === "string" && /^#[0-9a-fA-F]{6,8}$/.test(o[k]))
+            if (name !== "error" && name in root && typeof o[k] === "string" && /^#[0-9a-fA-F]{6,8}$/.test(o[k]))
                 root[name] = o[k]
+        }
+    }
+
+    Process {
+        running: true
+        command: ["sh", "-c", "gsettings get org.gnome.desktop.interface enable-animations 2>/dev/null; [ -e \"$HOME/.config/quickshell/reduce-transparency\" ] && echo solid"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.reduceMotion = text.indexOf("false") >= 0
+                root.solidSurfaces = text.indexOf("solid") >= 0
+            }
         }
     }
 

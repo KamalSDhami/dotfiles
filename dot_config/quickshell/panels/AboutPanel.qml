@@ -29,9 +29,9 @@ ModalOverlay {
         anchors.centerIn: parent
         width: 380
         height: col.implicitHeight + 40
-        radius: 26
+        radius: Theme.radiusSheet
         fill: Theme.glassHigh
-        scale: 0.96 + 0.04 * win.reveal
+        scale: 0.96 + 0.04 * (Theme.reduceMotion ? 1 : win.reveal)
 
         Column {
             id: col
@@ -41,7 +41,7 @@ ModalOverlay {
             spacing: 4
             Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "arch"; size: 64; bold: true; color: Theme.fg }
             Item { width: 1; height: 8 }
-            Label { anchors.horizontalCenter: parent.horizontalCenter; text: win.info.host || "…"; font.pixelSize: 22; font.weight: Font.Bold }
+            Label { anchors.horizontalCenter: parent.horizontalCenter; text: win.info.host || "…"; font.pixelSize: 22; font.weight: Font.DemiBold }
             Label { anchors.horizontalCenter: parent.horizontalCenter; text: win.info.model || ""; visible: text !== ""; color: Theme.fgDim; font.pixelSize: 13 }
             Item { width: 1; height: 14 }
             Repeater {

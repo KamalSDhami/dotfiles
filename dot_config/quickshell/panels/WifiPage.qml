@@ -85,7 +85,7 @@ Item {
                         glyphOn: n.active
                         title: n.ssid
                         subtitle: Wifi.busySsid === n.ssid ? "Connecting…" : n.active ? "Connected" : n.known ? "Known network" : ""
-                        subtitleColor: n.active ? Theme.primary : Theme.fgDim
+                        subtitleColor: n.active ? Theme.accent : Theme.fgDim
                         checked: n.active
                         busy: Wifi.busySsid === n.ssid
                         onClicked: page.activate(n)
@@ -106,7 +106,7 @@ Item {
                             radius: 10
                             color: Theme.alpha(Theme.fg, 0.1)
                             border.width: 1
-                            border.color: pw.activeFocus ? Theme.primary : Theme.alpha(Theme.fg, 0.14)
+                            border.color: pw.activeFocus ? Theme.accent : Theme.alpha(Theme.fg, 0.14)
                             TextInput {
                                 id: pw
                                 anchors.fill: parent
@@ -116,8 +116,8 @@ Item {
                                 echoMode: TextInput.Password
                                 passwordCharacter: "•"
                                 color: Theme.fg
-                                selectionColor: Theme.primary
-                                selectedTextColor: Theme.primaryFg
+                                selectionColor: Theme.accent
+                                selectedTextColor: Theme.accentFg
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 13
                                 clip: true

@@ -26,7 +26,7 @@ BarButton {
             anchors.verticalCenter: parent.verticalCenter
             visible: Notifs.unread > 0 && !Notifs.dnd
             width: 6; height: 6; radius: 3
-            color: Theme.primary
+            color: Theme.accent
         }
         Label {
             height: parent.height

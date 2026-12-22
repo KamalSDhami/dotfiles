@@ -12,9 +12,9 @@ Glass {
     property bool isSub: false
     signal activated(var item)
 
-    radius: 11
+    radius: Theme.radiusMenu
     fill: Theme.glassHigh
-    highlight: false
+    elevation: 1
 
     FontMetrics { id: fm; font.family: Theme.fontFamily; font.pixelSize: 13 }
     FontMetrics { id: fmS; font.family: Theme.fontFamily; font.pixelSize: 12 }
@@ -84,8 +84,8 @@ Glass {
                 Rectangle {
                     visible: !row.sep
                     anchors.fill: parent
-                    radius: 6
-                    color: row.lit ? Theme.primary : "transparent"
+                    radius: Theme.radiusMenuRow
+                    color: row.lit ? Theme.accent : "transparent"
                 }
                 Icon {
                     visible: !row.sep && !!row.modelData.checked
@@ -93,7 +93,7 @@ Glass {
                     anchors.verticalCenter: parent.verticalCenter
                     name: "check"
                     size: 12
-                    color: row.lit ? Theme.primaryFg : Theme.fg
+                    color: row.lit ? Theme.accentFg : Theme.fg
                 }
                 Label {
                     visible: !row.sep
@@ -102,7 +102,7 @@ Glass {
                     height: parent.height
                     text: row.modelData.label || ""
                     elide: Text.ElideRight
-                    color: row.modelData.disabled ? Theme.fgFaint : row.lit ? Theme.primaryFg : row.modelData.danger ? Theme.error : Theme.fg
+                    color: row.modelData.disabled ? Theme.fgFaint : row.lit ? Theme.accentFg : row.modelData.danger ? Theme.error : Theme.fg
                 }
                 Label {
                     visible: !row.sep && !!row.modelData.shortcut
@@ -111,7 +111,7 @@ Glass {
                     height: parent.height
                     text: row.modelData.shortcut || ""
                     font.pixelSize: 12
-                    color: row.lit ? Theme.alpha(Theme.primaryFg, 0.75) : Theme.fgFaint
+                    color: row.lit ? Theme.alpha(Theme.accentFg, 0.75) : Theme.fgFaint
                 }
                 Icon {
                     visible: !row.sep && !!row.modelData.sub
@@ -120,7 +120,7 @@ Glass {
                     anchors.verticalCenter: parent.verticalCenter
                     name: "caret-right"
                     size: 11
-                    color: row.lit ? Theme.primaryFg : Theme.fgDim
+                    color: row.lit ? Theme.accentFg : Theme.fgDim
                 }
                 MouseArea {
                     visible: !row.sep

@@ -20,7 +20,7 @@ Row {
             required property var modelData
             visible: root.hidden.indexOf(String(modelData.id).toLowerCase()) < 0
             width: visible ? 26 : 0
-            height: 20
+            height: Theme.barHeight
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
             pressScale: 0.92
 
@@ -32,6 +32,8 @@ Row {
 
             Rectangle {
                 anchors.fill: parent
+                anchors.topMargin: 3
+                anchors.bottomMargin: 4
                 radius: 6
                 color: slot.pressed ? Theme.pressFill : slot.hovered ? Theme.hoverFill : "transparent"
                 Behavior on color { ColorAnimation { duration: 110 } }
@@ -39,6 +41,7 @@ Row {
             Image {
                 id: img
                 anchors.centerIn: parent
+                anchors.verticalCenterOffset: -0.5
                 width: 15
                 height: 15
                 source: slot.modelData.icon

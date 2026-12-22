@@ -54,9 +54,9 @@ Item {
                 clip: true
                 Rectangle {
                     y: parent.height - height
-                    width: parent.width; height: 28; radius: 18
-                    color: Theme.alpha(Theme.fg, 0.1)
-                    border.width: 1; border.color: Theme.alpha(Theme.fg, 0.07)
+                    width: parent.width; height: 40; radius: Theme.radiusCard
+                    color: Theme.alpha(Theme.glassBase, 0.42)
+                    border.width: 1; border.color: Theme.alpha(Theme.fg, 0.08)
                 }
             }
             Item {
@@ -65,9 +65,9 @@ Item {
                 clip: true
                 Rectangle {
                     y: parent.height - height
-                    width: parent.width; height: 28; radius: 18
-                    color: Theme.alpha(Theme.fg, 0.16)
-                    border.width: 1; border.color: Theme.alpha(Theme.fg, 0.16)
+                    width: parent.width; height: 40; radius: Theme.radiusCard
+                    color: Theme.alpha(Theme.glassBase, 0.52)
+                    border.width: 1; border.color: Theme.alpha(Theme.fg, 0.12)
                 }
             }
             NotificationCard {
@@ -86,7 +86,8 @@ Item {
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: more.implicitWidth + 24; height: 22; radius: 11
-                color: Theme.alpha(Theme.fg, 0.1)
+                color: Theme.glassHigh
+                border.width: 1; border.color: Theme.alpha(Theme.fg, 0.12)
                 Label {
                     id: more
                     anchors.centerIn: parent

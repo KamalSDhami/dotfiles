@@ -24,9 +24,9 @@ PanelWindow {
     visible: reveal > 0.001
     color: "transparent"
     anchors.bottom: true
-    margins.bottom: 84
-    implicitWidth: 300
-    implicitHeight: 58
+    margins.bottom: 36
+    implicitWidth: 396
+    implicitHeight: 146
     exclusionMode: ExclusionMode.Ignore
     mask: Region {}
     WlrLayershell.namespace: "qs-osd"
@@ -48,17 +48,20 @@ PanelWindow {
 
     Item {
         id: pill
-        anchors.fill: parent
+        x: 48
+        y: 40
+        width: 300
+        height: 58
         opacity: win.reveal
-        scale: 0.94 + 0.06 * win.reveal
+        scale: 0.94 + 0.06 * (Theme.reduceMotion ? 1 : win.reveal)
         transformOrigin: Item.Bottom
-        transform: Translate { y: 10 * (1 - win.reveal) }
+        transform: Translate { y: Theme.reduceMotion ? 0 : 10 * (1 - win.reveal) }
 
         Glass {
             anchors.fill: parent
             radius: height / 2
             fill: Theme.glassHigh
-            highlight: false
+            elevation: 1
         }
 
         Icon {
@@ -77,15 +80,15 @@ PanelWindow {
             anchors.right: label.left
             anchors.rightMargin: 14
             anchors.verticalCenter: parent.verticalCenter
-            height: 6
-            radius: 3
+            height: 8
+            radius: 4
             color: Theme.alpha(Theme.fg, 0.2)
 
             Rectangle {
                 height: parent.height
-                radius: 3
+                radius: 4
                 width: Math.max(win.off ? 0 : height, parent.width * (win.off ? 0 : Osd.level))
-                color: Theme.fg
+                color: Theme.alpha(Theme.fg, 0.95)
                 Behavior on width {
                     enabled: Osd.sameKind
                     NumberAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }

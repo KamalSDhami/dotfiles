@@ -16,7 +16,7 @@ PanelWindow {
         anchors.bottom: parent.bottom
         width: parent.width
         height: 1
-        color: Theme.alpha(Theme.fg, 0.08)
+        color: Theme.alpha(Theme.fg, 0.05)
     }
     MouseArea { anchors.fill: parent; onPressed: Ui.close() }
 
@@ -24,7 +24,6 @@ PanelWindow {
         anchors.left: parent.left
         anchors.leftMargin: 6
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: -0.5
         spacing: 0
 
         MenuTitle { anchors.verticalCenter: parent.verticalCenter; menuId: "logo"; logo: true }
@@ -42,14 +41,12 @@ PanelWindow {
 
     Workspaces {
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: -0.5
     }
 
     Row {
         anchors.right: parent.right
         anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: -0.5
         spacing: 0
         TrayArea { anchors.verticalCenter: parent.verticalCenter }
         BarButton {

@@ -41,6 +41,7 @@ PanelWindow {
     readonly property var shown: Wallpapers.items.filter(w => tab === "all" || (tab === "root" ? w.mood === "" : w.mood === tab))
     readonly property int columns: 4
     property int index: 0
+    property int hoverIndex: -1
 
     function tabLabel(t) { return t === "all" ? "All" : t === "root" ? "Unsorted" : t.charAt(0).toUpperCase() + t.slice(1) }
     function tabCount(t) { return Wallpapers.items.filter(w => t === "all" || (t === "root" ? w.mood === "" : w.mood === t)).length }
@@ -60,6 +61,7 @@ PanelWindow {
         Ui.close()
     }
     function move(dx, dy) {
+        hoverIndex = -1
         if (shown.length === 0) return
         let i = index + dx + dy * columns
         if (dy !== 0 && (i < 0 || i >= shown.length)) i = index
@@ -112,15 +114,15 @@ PanelWindow {
     Item {
         id: panel
         width: Math.min(980, win.width - 80)
-        readonly property real wanted: 60 + Math.max(1, Math.ceil(win.shown.length / win.columns)) * grid.cellHeight + 64
+        readonly property real wanted: 60 + Math.max(1, Math.ceil(win.shown.length / win.columns)) * grid.cellHeight + 22
         height: Math.min(win.height - 90, Math.max(wanted, 300))
         Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
         anchors.centerIn: parent
         opacity: win.reveal
-        scale: 0.97 + 0.03 * win.reveal
+        scale: 0.97 + 0.03 * (Theme.reduceMotion ? 1 : win.reveal)
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 
-        Glass { anchors.fill: parent; radius: 22; fill: Theme.alpha(Theme.surfaceContainer, 0.84) }
+        Glass { anchors.fill: parent; radius: Theme.radiusSheet; fill: Theme.glassHigh }
 
         // ---- header: mood tabs ----
         Row {
@@ -141,14 +143,14 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent
                         radius: 15
-                        color: chip.sel ? Theme.primary : chip.hovered ? Theme.hoverFill : "transparent"
+                        color: chip.sel ? Theme.accent : chip.hovered ? Theme.hoverFill : "transparent"
                         Behavior on color { ColorAnimation { duration: 150 } }
                     }
-                    Text {
+                    Label {
                         id: label
                         anchors.centerIn: parent
                         text: win.tabLabel(chip.modelData)
-                        color: chip.sel ? Theme.primaryFg : Theme.fg
+                        color: chip.sel ? Theme.accentFg : Theme.fg
                         font.family: Theme.fontFamily
                         font.pixelSize: 13
                         font.weight: chip.sel ? Font.DemiBold : Font.Medium
@@ -176,9 +178,9 @@ PanelWindow {
                 anchors.centerIn: parent
                 spacing: 6
                 Icon { anchors.verticalCenter: parent.verticalCenter; name: "swap"; size: 14 }
-                Text {
+                Label {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Surprise me"
+                    text: "Shuffle"
                     color: Theme.fg
                     font.family: Theme.fontFamily
                     font.pixelSize: 13
@@ -193,7 +195,7 @@ PanelWindow {
             x: 12
             y: 60
             width: parent.width - 24
-            height: parent.height - y - 46
+            height: parent.height - y - 14
             clip: true
             cellWidth: Math.floor(width / win.columns)
             cellHeight: Math.round(cellWidth * 0.5625) + 36
@@ -208,14 +210,15 @@ PanelWindow {
                 width: grid.cellWidth
                 height: grid.cellHeight
                 readonly property bool sel: index === win.index
+                readonly property bool hov: index === win.hoverIndex
                 readonly property bool isCurrent: modelData.path === Wallpapers.current
 
                 Item {
                     id: card
                     anchors.fill: parent
                     anchors.margins: 8
-                    scale: ma.pressed ? 0.97 : cell.sel ? 1.025 : 1
-                    Behavior on scale { SpringAnimation { spring: 5; damping: 0.5; epsilon: 0.002 } }
+                    scale: ma.pressed ? 0.97 : cell.sel || cell.hov ? 1.02 : 1
+                    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
 
                     Item {
                         id: thumbBox
@@ -236,9 +239,9 @@ PanelWindow {
                             anchors.fill: parent
                             layer.enabled: true
                             visible: false
-                            Rectangle { anchors.fill: parent; radius: 12 }
+                            Rectangle { anchors.fill: parent; radius: Theme.radiusControl + 2 }
                         }
-                        Rectangle { anchors.fill: parent; radius: 12; color: Theme.alpha(Theme.fg, 0.08) }
+                        Rectangle { anchors.fill: parent; radius: Theme.radiusControl + 2; color: Theme.alpha(Theme.fg, 0.08) }
                         MultiEffect {
                             anchors.fill: parent
                             source: img
@@ -251,8 +254,8 @@ PanelWindow {
                             anchors.fill: parent
                             radius: 12
                             color: "transparent"
-                            border.width: cell.sel ? 3 : 1
-                            border.color: cell.sel ? Theme.primary : Theme.hairlineStrong
+                            border.width: cell.sel ? 3 : cell.hov ? 2 : 1
+                            border.color: cell.sel ? Theme.accent : cell.hov ? Theme.alpha(Theme.fg, 0.55) : Theme.hairlineStrong
                             Behavior on border.color { ColorAnimation { duration: 120 } }
                         }
                         Rectangle {
@@ -261,11 +264,11 @@ PanelWindow {
                             anchors.top: parent.top
                             anchors.margins: 7
                             width: 20; height: 20; radius: 10
-                            color: Theme.primary
-                            Icon { anchors.centerIn: parent; name: "check"; size: 12; color: Theme.primaryFg }
+                            color: Theme.accent
+                            Icon { anchors.centerIn: parent; name: "check"; size: 12; color: Theme.accentFg }
                         }
                     }
-                    Text {
+                    Label {
                         y: thumbBox.height + 7
                         width: parent.width
                         text: cell.modelData.name
@@ -282,7 +285,8 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onPositionChanged: win.index = cell.index
+                    onPositionChanged: win.hoverIndex = cell.index
+                    onExited: if (win.hoverIndex === cell.index) win.hoverIndex = -1
                     onClicked: win.apply(cell.index)
                 }
             }
@@ -293,7 +297,7 @@ PanelWindow {
             anchors.centerIn: grid
             spacing: 6
             visible: win.shown.length === 0
-            Text {
+            Label {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: Wallpapers.loading ? "Preparing previews…" : "No wallpapers in " + win.tabLabel(win.tab)
                 color: Theme.fg
@@ -301,57 +305,13 @@ PanelWindow {
                 font.pixelSize: 15
                 font.weight: Font.DemiBold
             }
-            Text {
+            Label {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: !Wallpapers.loading
                 text: win.tab === "all" || win.tab === "root" ? "Put images in ~/Pictures/Wallpapers" : "Move images into ~/Pictures/Wallpapers/" + win.tab
                 color: Theme.fgDim
                 font.family: Theme.fontFamily
                 font.pixelSize: 13
-            }
-        }
-
-        // ---- footer: key hints ----
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 16
-            spacing: 18
-            Repeater {
-                model: [
-                    { k: "← ↑ ↓ →", t: "Browse" },
-                    { k: "↵", t: "Apply" },
-                    { k: "⇥", t: "Mood" },
-                    { k: "R", t: "Random" },
-                    { k: "esc", t: "Close" }
-                ]
-                delegate: Row {
-                    required property var modelData
-                    spacing: 6
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: keyText.implicitWidth + 12
-                        height: 20
-                        radius: 6
-                        color: Theme.alpha(Theme.fg, 0.1)
-                        Text {
-                            id: keyText
-                            anchors.centerIn: parent
-                            text: modelData.k
-                            color: Theme.fg
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 11
-                            font.weight: Font.Medium
-                        }
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.t
-                        color: Theme.fgDim
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 12
-                    }
-                }
             }
         }
     }

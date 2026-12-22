@@ -11,18 +11,18 @@
    "pop_to_root_on_close": true,
    "font": {
       "normal": {
-         "family": "auto",
-         "size": 13.5
+         "family": "Inter",
+         "size": 10
       }
    },
    "launcher_window": {
       "opacity": 0.86,
       "material": "blur",
-      "rounding": 22,
+      "rounding": 28,
       "client_side_decorations": {
          "enabled": true,
          "border_width": 1,
-         "shadow_size": 24
+         "shadow_size": 40
       },
       "compact_mode": {
          "enabled": true

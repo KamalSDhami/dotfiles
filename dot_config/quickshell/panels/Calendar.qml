@@ -2,9 +2,11 @@ import QtQuick
 import "../common"
 
 // Month grid card at the bottom of the Notification Center.
-Card {
+Glass {
     id: cal
-    radius: 22
+    radius: Theme.radiusCard
+    fill: Theme.glassHigh
+    elevation: 1
     implicitHeight: 14 + 26 + 6 + 18 + 6 * 28 + 10
 
     property date shown: new Date()
@@ -27,7 +29,7 @@ Card {
         height: 26
         text: Qt.formatDateTime(cal.shown, "MMMM yyyy")
         font.pixelSize: 15
-        font.weight: Font.Bold
+        font.weight: Font.DemiBold
     }
     Row {
         x: parent.width - width - 10
@@ -75,14 +77,14 @@ Card {
                 Rectangle {
                     anchors.centerIn: parent
                     width: 24; height: 24; radius: 12
-                    color: modelData.today ? Theme.primary : "transparent"
+                    color: modelData.today ? Theme.accent : "transparent"
                 }
                 Label {
                     anchors.centerIn: parent
                     text: modelData.day
-                    color: modelData.today ? Theme.primaryFg : modelData.inMonth ? Theme.fg : Theme.alpha(Theme.fgDim, 0.4)
+                    color: modelData.today ? Theme.accentFg : modelData.inMonth ? Theme.fg : Theme.alpha(Theme.fgDim, 0.4)
                     font.pixelSize: 12
-                    font.weight: modelData.today ? Font.Bold : Font.Normal
+                    font.weight: modelData.today ? Font.DemiBold : Font.Normal
                     font.features: ({ "tnum": 1 })
                 }
             }

@@ -27,7 +27,7 @@ Item {
         onClicked: root.clicked()
         Rectangle {
             anchors.fill: parent
-            radius: 12
+            radius: Theme.radiusRow + 2
             color: press.pressed ? Theme.pressFill : press.hovered ? Theme.hoverFill : "transparent"
             Behavior on color { ColorAnimation { duration: 110 } }
         }
@@ -37,13 +37,13 @@ Item {
         x: 14
         anchors.verticalCenter: parent.verticalCenter
         width: 28; height: 28; radius: 14
-        color: root.glyphOn ? Theme.primary : Theme.alpha(Theme.fg, 0.16)
+        color: root.glyphOn ? "#ffffff" : Theme.alpha(Theme.fg, 0.16)
         Behavior on color { ColorAnimation { duration: 180 } }
         Icon {
             anchors.centerIn: parent
             name: root.glyph
             size: 15
-            color: root.glyphOn ? Theme.primaryFg : Theme.fg
+            color: root.glyphOn ? Theme.accent : Theme.fg
             opacity: root.dim ? 0.55 : 1
         }
     }
@@ -77,6 +77,6 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8
         Spinner { visible: root.busy; running: root.busy; anchors.verticalCenter: parent.verticalCenter }
-        Icon { visible: root.checked; anchors.verticalCenter: parent.verticalCenter; name: "check"; size: 15; bold: true; color: Theme.primary }
+        Icon { visible: root.checked; anchors.verticalCenter: parent.verticalCenter; name: "check"; size: 15; bold: true; color: Theme.accent }
     }
 }

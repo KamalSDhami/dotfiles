@@ -39,12 +39,12 @@ PanelWindow {
         x: Math.max(8, Math.min(win.width - width - 8, Ui.trayRight - width))
         y: 6
         opacity: win.reveal
-        scale: 0.96 + 0.04 * win.reveal
+        scale: 0.96 + 0.04 * (Theme.reduceMotion ? 1 : win.reveal)
         transformOrigin: Item.TopRight
         transform: Translate { y: -6 * (1 - win.reveal) }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 
-        Glass { anchors.fill: parent; radius: 11; fill: Theme.glassHigh; highlight: false }
+        Glass { anchors.fill: parent; radius: Theme.radiusMenu; fill: Theme.glassHigh; elevation: 1 }
 
         Pressable {
             id: back
@@ -100,7 +100,7 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent
                         radius: 6
-                        color: row.hovered && row.enabled ? Theme.primary : "transparent"
+                        color: row.hovered && row.enabled ? Theme.accent : "transparent"
                         Behavior on color { ColorAnimation { duration: 80 } }
                     }
                     Item {
@@ -111,7 +111,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             visible: entry.modelData.buttonType !== 0 && entry.modelData.checkState === Qt.Checked
                             text: "✓"
-                            color: row.hovered ? Theme.primaryFg : Theme.fg
+                            color: row.hovered ? Theme.accentFg : Theme.fg
                             font.pixelSize: 12
                         }
                         Image {
@@ -128,7 +128,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: entry.modelData.text.replace(/_(.)/g, "$1")
                         elide: Text.ElideRight
-                        color: row.hovered && row.enabled ? Theme.primaryFg : Theme.fg
+                        color: row.hovered && row.enabled ? Theme.accentFg : Theme.fg
                         font.family: Theme.fontFamily
                         font.pixelSize: 13
                     }
@@ -139,7 +139,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         name: "caret-right"
                         size: 12
-                        color: row.hovered ? Theme.primaryFg : Theme.fgDim
+                        color: row.hovered ? Theme.accentFg : Theme.fgDim
                     }
                 }
             }

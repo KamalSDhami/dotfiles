@@ -22,7 +22,7 @@ Row {
             required property int modelData
             readonly property bool focused: modelData === root.focusedId
             width: (focused ? 16 : 6) + 10
-            height: 20
+            height: Theme.barHeight
             pressScale: 0.9
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
             Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
@@ -30,6 +30,7 @@ Row {
 
             Rectangle {
                 anchors.centerIn: parent
+                anchors.verticalCenterOffset: -0.5
                 width: dot.focused ? 16 : 6
                 height: 6
                 radius: 3

@@ -14,6 +14,7 @@ PanelWindow {
     property real panelWidth: 340
     property real panelHeight: 400
     property real panelMargin: 8
+    property real anchorX: -1
     property bool fromLeft: false
     property real panelX: 0
     property bool quick: false
@@ -26,7 +27,7 @@ PanelWindow {
     property real reveal: active ? 1 : 0
     Behavior on reveal {
         NumberAnimation {
-            duration: win.quick ? (win.active ? 90 : 70) : (win.active ? 240 : 130)
+            duration: Theme.reduceMotion ? 120 : win.quick ? (win.active ? 90 : 70) : (win.active ? 240 : 170)
             easing.type: Easing.BezierSpline
             easing.bezierCurve: Theme.easeOut
         }
@@ -59,12 +60,20 @@ PanelWindow {
             width: win.panelWidth
             height: win.panelHeight
             y: 6
-            x: win.fromLeft ? Math.max(8, Math.min(win.width - width - 8, win.panelX)) : win.width - width - win.panelMargin
+            x: win.anchorX >= 0 ? Math.max(8, Math.min(win.width - width - 8, win.anchorX - width / 2))
+             : win.fromLeft ? Math.max(8, Math.min(win.width - width - 8, win.panelX)) : win.width - width - win.panelMargin
             opacity: win.reveal
-            scale: win.quick ? 1 : 0.96 + 0.04 * win.reveal
-            transform: Translate { y: win.quick ? -3 * (1 - win.reveal) : -8 * (1 - win.reveal) }
-            transformOrigin: win.fromLeft ? Item.TopLeft : Item.TopRight
-            Behavior on height { enabled: !win.quick && win.reveal > 0.99; NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeDrawer } }
+            readonly property real grow: win.quick || Theme.reduceMotion ? 1 : 0.96 + 0.04 * win.reveal
+            transform: [
+                Scale {
+                    origin.x: win.anchorX >= 0 ? win.anchorX - panel.x : win.fromLeft ? 0 : panel.width
+                    origin.y: 0
+                    xScale: panel.grow
+                    yScale: panel.grow
+                },
+                Translate { y: Theme.reduceMotion ? 0 : win.quick ? -3 * (1 - win.reveal) : -8 * (1 - win.reveal) }
+            ]
+            Behavior on height { enabled: !win.quick && win.reveal > 0.99 && !Theme.reduceMotion; NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeDrawer } }
             // swallow clicks so they do not reach the closing area behind
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
         }

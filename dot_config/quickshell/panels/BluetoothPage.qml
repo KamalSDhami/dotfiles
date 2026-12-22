@@ -112,7 +112,7 @@ Item {
                                 glyphOn: dc.d.connected
                                 title: dc.d.name || dc.d.deviceName
                                 subtitle: dc.pairingThis && BtPair.busy ? "Pairing…" : page.status(dc.d)
-                                subtitleColor: dc.d.connected ? Theme.primary : Theme.fgDim
+                                subtitleColor: dc.d.connected ? Theme.accent : Theme.fgDim
                                 busy: dc.d.state === BluetoothDeviceState.Connecting || dc.d.state === BluetoothDeviceState.Disconnecting || (dc.pairingThis && (BtPair.state === "pairing" || BtPair.state === "connecting"))
                                 onClicked: page.activate(dc.d, dc.isMine)
                                 Chip { visible: r.hovered && dc.isMine; text: "Forget"; danger: true; anchors.verticalCenter: parent.verticalCenter; onClicked: dc.d.forget() }

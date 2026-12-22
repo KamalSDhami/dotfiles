@@ -3,12 +3,14 @@ import Quickshell
 import "../common"
 import "../services"
 
-// Notification Center: notifications grouped by app on top, a month calendar at the bottom.
+// Notification Center: no slab. A header pill, notification cards grouped by app, and the calendar
+// float over the desktop as separate glass cards; the panel is only as tall as its content.
 PanelOverlay {
     id: win
     name: "notifications"
-    panelWidth: 392
-    panelHeight: (screen ? screen.height : 768) - Theme.barHeight - 14
+    panelWidth: 380
+    panelHeight: col.implicitHeight
+    readonly property real maxHeight: (screen ? screen.height : 768) - Theme.barHeight - 14
 
     onActiveChanged: if (active) Notifs.markSeen()
     Connections {
@@ -16,103 +18,122 @@ PanelOverlay {
         function onCountChanged() { if (win.active) Notifs.markSeen() }
     }
 
-    Glass { anchors.fill: parent }
+    Column {
+        id: col
+        width: parent.width
+        spacing: Theme.gap
 
-    Item {
-        id: header
-        x: 18
-        y: 14
-        width: parent.width - 36
-        height: 30
+        Glass {
+            width: parent.width
+            height: 48
+            radius: height / 2
+            fill: Theme.glassHigh
+            elevation: 1
 
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Notifications"
-            font.pixelSize: 16
-            font.weight: Font.Bold
-        }
-        Row {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
-            Pressable {
-                id: dndBtn
-                width: 28; height: 28
-                pressScale: 0.9
-                onClicked: Notifs.toggleDnd()
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 14
-                    color: Notifs.dnd ? Theme.primary : dndBtn.pressed ? Theme.alpha(Theme.fg, 0.26) : dndBtn.hovered ? Theme.alpha(Theme.fg, 0.2) : Theme.alpha(Theme.fg, 0.13)
-                    Behavior on color { ColorAnimation { duration: 150 } }
-                }
-                Icon { anchors.centerIn: parent; name: "moon"; size: 15; filled: Notifs.dnd; color: Notifs.dnd ? Theme.primaryFg : Theme.fg }
+            Label {
+                x: 20
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Notifications"
+                font.pixelSize: 16
+                font.weight: Font.DemiBold
             }
-            Pressable {
-                id: clearBtn
-                width: clearLabel.implicitWidth + 24
-                height: 28
-                opacity: Notifs.count > 0 ? 1 : 0.4
-                enabled: Notifs.count > 0
-                pressScale: 0.94
-                onClicked: Notifs.clearAll()
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 14
-                    color: clearBtn.pressed ? Theme.alpha(Theme.fg, 0.26) : clearBtn.hovered ? Theme.alpha(Theme.fg, 0.2) : Theme.alpha(Theme.fg, 0.13)
-                    Behavior on color { ColorAnimation { duration: 150 } }
+            Row {
+                anchors.right: parent.right
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+                Pressable {
+                    id: dndBtn
+                    width: 30; height: 30
+                    pressScale: 0.9
+                    onClicked: Notifs.toggleDnd()
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 15
+                        color: Notifs.dnd ? "#ffffff" : dndBtn.pressed ? Theme.alpha(Theme.fg, 0.26) : dndBtn.hovered ? Theme.alpha(Theme.fg, 0.2) : Theme.alpha(Theme.fg, 0.13)
+                        Behavior on color { ColorAnimation { duration: 150 } }
+                    }
+                    Icon { anchors.centerIn: parent; name: "moon"; size: 15; filled: Notifs.dnd; color: Notifs.dnd ? Theme.accent : Theme.fg }
                 }
-                Label {
-                    id: clearLabel
+                Pressable {
+                    id: clearBtn
+                    width: clearLabel.implicitWidth + 26
+                    height: 30
+                    opacity: Notifs.count > 0 ? 1 : 0.4
+                    enabled: Notifs.count > 0
+                    pressScale: 0.94
+                    onClicked: Notifs.clearAll()
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 15
+                        color: clearBtn.pressed ? Theme.alpha(Theme.fg, 0.26) : clearBtn.hovered ? Theme.alpha(Theme.fg, 0.2) : Theme.alpha(Theme.fg, 0.13)
+                        Behavior on color { ColorAnimation { duration: 150 } }
+                    }
+                    Label {
+                        id: clearLabel
+                        anchors.centerIn: parent
+                        text: "Clear All"
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                    }
+                }
+            }
+        }
+
+        Item {
+            id: viewSlot
+            width: parent.width
+            height: Notifs.count === 0 ? 96 : Math.max(0, Math.min(list.implicitHeight, win.maxHeight - 48 - cal.height - Theme.gap * 2))
+
+            Glass {
+                visible: Notifs.count === 0
+                anchors.fill: parent
+                radius: Theme.radiusCard
+                fill: Theme.glassHigh
+                elevation: 1
+                Column {
                     anchors.centerIn: parent
-                    text: "Clear All"
-                    font.pixelSize: 12
-                    font.weight: Font.Medium
+                    spacing: 6
+                    Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "bell-slash"; size: 26; color: Theme.fgFaint }
+                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: "No Notifications"; color: Theme.fgDim; font.weight: Font.Medium }
                 }
             }
-        }
-    }
 
-    Calendar {
-        id: cal
-        x: 14
-        y: parent.height - height - 14
-        width: parent.width - 28
-        height: implicitHeight
-    }
+            Flickable {
+                id: view
+                visible: Notifs.count > 0
+                x: -28
+                y: -18
+                width: parent.width + 56
+                height: parent.height + 36
+                topMargin: 18
+                bottomMargin: 18
+                contentWidth: width
+                contentHeight: list.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
 
-    Flickable {
-        id: view
-        x: 14
-        y: header.y + header.height + 10
-        width: parent.width - 28
-        height: cal.y - 12 - y
-        contentWidth: width
-        contentHeight: list.implicitHeight + 4
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-
-        Column {
-            id: list
-            x: 3
-            width: 360
-            spacing: 14
-            Repeater {
-                model: Notifs.groups
-                delegate: NotificationGroup {
-                    required property var modelData
-                    group: modelData
-                    cardWidth: 360
+                Column {
+                    id: list
+                    x: 28
+                    width: viewSlot.width
+                    spacing: Theme.gap + 2
+                    Repeater {
+                        model: Notifs.groups
+                        delegate: NotificationGroup {
+                            required property var modelData
+                            group: modelData
+                            cardWidth: viewSlot.width
+                        }
+                    }
                 }
             }
         }
 
-        Column {
-            anchors.centerIn: parent
-            visible: Notifs.count === 0
-            spacing: 8
-            Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "bell-slash"; size: 32; color: Theme.fgFaint }
-            Label { anchors.horizontalCenter: parent.horizontalCenter; text: "No Notifications"; color: Theme.fgDim; font.weight: Font.Medium }
+        Calendar {
+            id: cal
+            width: parent.width
+            height: implicitHeight
         }
     }
 }

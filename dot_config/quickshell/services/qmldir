@@ -13,3 +13,4 @@ singleton Sound Sound.qml
 singleton BtPair BtPair.qml
 singleton Profiles Profiles.qml
 singleton Osd Osd.qml
+singleton KeepAwake KeepAwake.qml

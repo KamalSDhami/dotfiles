@@ -49,7 +49,7 @@ ModalOverlay {
         id: grid
         anchors.centerIn: parent
         width: row.width
-        height: row.height + 40
+        height: row.height
         opacity: win.pending ? 0 : 1
         visible: opacity > 0.01
         scale: win.pending ? 0.96 : 1
@@ -74,32 +74,21 @@ ModalOverlay {
                     opacity: Math.max(0, Math.min(1, (win.reveal * 1.4 - index * 0.06)))
                     scale: 0.92 + 0.08 * opacity
 
-                    Rectangle {
+                    Glass {
                         id: face
                         width: 112
                         height: 112
-                        radius: 30
-                        color: btn.sel ? Theme.alpha(Theme.fg, area.pressed ? 0.3 : 0.24) : Theme.alpha(Theme.fg, 0.13)
-                        border.width: 1
-                        border.color: btn.sel ? Theme.alpha(Theme.fg, 0.4) : Theme.alpha(Theme.fg, 0.14)
+                        radius: 32
+                        elevation: 1
+                        fill: btn.sel ? Theme.alpha(Theme.accent, area.pressed ? 0.5 : 0.4) : Theme.glassHigh
                         scale: area.pressed ? 0.95 : btn.sel ? 1.04 : 1
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                        Behavior on border.color { ColorAnimation { duration: 120 } }
+                        Behavior on fill { ColorAnimation { duration: 120 } }
                         Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: parent.radius
-                            gradient: Gradient {
-                                GradientStop { position: 0; color: Theme.alpha(Theme.fg, 0.1) }
-                                GradientStop { position: 0.6; color: Theme.alpha(Theme.fg, 0) }
-                            }
-                        }
                         Icon {
                             anchors.centerIn: parent
                             name: btn.modelData.icon
                             size: 42
                             filled: btn.sel
-                            color: btn.modelData.confirm && btn.sel ? Theme.fg : Theme.fg
                         }
                     }
                     Label {
@@ -122,14 +111,6 @@ ModalOverlay {
                 }
             }
         }
-        Label {
-            anchors.top: row.bottom
-            anchors.topMargin: 18
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "←  →  to choose      ⏎  to select      esc  to cancel"
-            font.pixelSize: 12
-            color: Theme.alpha(Theme.fg, 0.45)
-        }
     }
 
     // ---------------- confirm step ----------------
@@ -138,7 +119,7 @@ ModalOverlay {
         anchors.centerIn: parent
         width: 340
         height: 214
-        radius: 26
+        radius: Theme.radiusSheet
         fill: Theme.glassHigh
         opacity: win.pending ? 1 : 0
         visible: opacity > 0.01
@@ -161,7 +142,7 @@ ModalOverlay {
             y: 86
             text: dialog.a.ask || ""
             font.pixelSize: 17
-            font.weight: Font.Bold
+            font.weight: Font.DemiBold
         }
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -188,18 +169,26 @@ ModalOverlay {
                     Rectangle {
                         anchors.fill: parent
                         radius: 19
-                        color: modelData.danger ? (cb.pressed ? Qt.darker(Theme.error, 1.2) : Theme.error)
+                        color: modelData.danger ? (cb.pressed ? Qt.darker(Theme.destructive, 1.2) : Theme.destructive)
                              : cb.pressed ? Theme.alpha(Theme.fg, 0.3) : Theme.alpha(Theme.fg, cb.sel ? 0.22 : 0.14)
-                        border.width: cb.sel ? 2 : 0
-                        border.color: Theme.alpha(Theme.fg, 0.55)
                         Behavior on color { ColorAnimation { duration: 120 } }
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: -3
+                        radius: 22
+                        color: "transparent"
+                        border.width: 1.5
+                        border.color: Theme.alpha(Theme.accent, 0.8)
+                        opacity: cb.sel ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
                     }
                     Label {
                         anchors.centerIn: parent
                         text: modelData.t
                         font.pixelSize: 14
                         font.weight: Font.DemiBold
-                        color: modelData.danger ? Theme.errorFg : Theme.fg
+                        color: modelData.danger ? "#ffffff" : Theme.fg
                     }
                 }
             }

@@ -19,7 +19,7 @@ PanelWindow {
     readonly property bool active: Ui.open === name && onThisScreen
     property real reveal: active ? 1 : 0
     Behavior on reveal {
-        NumberAnimation { duration: win.active ? 200 : 120; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
+        NumberAnimation { duration: Theme.reduceMotion ? 120 : win.active ? 200 : 120; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
     }
 
     visible: active || reveal > 0.001

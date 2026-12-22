@@ -1,5 +1,6 @@
 {
   "primary": "{{colors.primary.default.hex}}",
+  "accent": "{{colors.primary.default.hex | set_saturation: 75 | set_lightness: 56}}",
   "onPrimary": "{{colors.on_primary.default.hex}}",
   "primaryContainer": "{{colors.primary_container.default.hex}}",
   "onPrimaryContainer": "{{colors.on_primary_container.default.hex}}",

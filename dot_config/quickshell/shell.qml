@@ -10,6 +10,8 @@ import "services"
 // wallpaper picker. Colours come from matugen (colors.json), see common/Theme.qml.
 ShellRoot {
     Clipboard {}
+    IdleGuard {}
+
     Variants {
         model: Quickshell.screens
         Scope {
@@ -53,6 +55,13 @@ ShellRoot {
         target: "battery"
         function toggle(): void { Ui.toggleBattery() }
         function close(): void { Ui.close() }
+    }
+    IpcHandler {
+        target: "keepawake"
+        function toggle(): void { KeepAwake.toggle() }
+        function on(): void { KeepAwake.on = true }
+        function off(): void { KeepAwake.on = false }
+        function state(): string { return KeepAwake.on ? "on" : "off" }
     }
     IpcHandler {
         target: "about"

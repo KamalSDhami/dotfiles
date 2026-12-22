@@ -110,7 +110,7 @@ Item {
                 }
                 Text {
                     id: clock
-                    text: Qt.formatTime(root.now, "HH:mm")
+                    text: Qt.formatTime(root.now, "h:mm")
                     color: Qt.rgba(1, 1, 1, 0.84)
                     font.family: root.display
                     font.weight: Font.ExtraBold

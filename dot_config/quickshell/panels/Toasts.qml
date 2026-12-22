@@ -18,15 +18,15 @@ PanelWindow {
     visible: onThisScreen && (Notifs.toasts.count > 0 || lingering) && presence > 0.01
     color: "transparent"
     anchors { top: true; right: true }
-    margins { top: Theme.barHeight + 6; right: 8 }
+    margins { top: Theme.barHeight - 14; right: 0 }
     exclusionMode: ExclusionMode.Ignore
-    implicitWidth: 376
+    implicitWidth: 400
     implicitHeight: Math.min(screen ? screen.height - 60 : 700, 700)
     WlrLayershell.namespace: "qs-toast"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     // only the cards take input; the rest of this tall transparent window is click-through
-    mask: Region { x: 0; y: 0; width: win.width; height: Math.max(1, list.contentHeight + (more.visible ? 44 : 0) + 12) }
+    mask: Region { x: 20; y: 0; width: win.width - 20; height: Math.max(1, list.y + list.contentHeight + (more.visible ? 44 : 0) + 12) }
 
     property bool lingering: false
     Timer { id: linger; interval: 500; onTriggered: win.lingering = false }
@@ -48,12 +48,12 @@ PanelWindow {
     Item {
         anchors.fill: parent
         opacity: win.presence
-        transform: Translate { x: 40 * (1 - win.presence) }
+        transform: Translate { x: Theme.reduceMotion ? 0 : 40 * (1 - win.presence) }
 
         ListView {
             id: list
-            x: 8
-            y: 4
+            x: 28
+            y: 20
             width: 360
             height: parent.height - 8
             interactive: false
@@ -63,8 +63,8 @@ PanelWindow {
             add: Transition {
                 ParallelAnimation {
                     NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
-                    NumberAnimation { property: "x"; from: 90; duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
-                    NumberAnimation { property: "scale"; from: 0.95; to: 1; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
+                    NumberAnimation { property: "x"; from: Theme.reduceMotion ? 0 : 48; duration: Theme.reduceMotion ? 0 : 360; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
+                    NumberAnimation { property: "scale"; from: Theme.reduceMotion ? 1 : 0.95; to: 1; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
                 }
             }
             remove: Transition {
@@ -136,9 +136,9 @@ PanelWindow {
                     clip: true
                     Rectangle {
                         y: parent.height - height
-                        width: parent.width; height: 28; radius: 18
-                        color: Theme.alpha(Theme.surfaceContainerHigh, 0.65)
-                        border.width: 1; border.color: Theme.hairline
+                        width: parent.width; height: 40; radius: Theme.radiusCard
+                        color: Theme.alpha(Theme.glassBase, 0.42)
+                        border.width: 1; border.color: Theme.alpha(Theme.fg, 0.08)
                     }
                 }
                 Item {
@@ -148,9 +148,9 @@ PanelWindow {
                     clip: true
                     Rectangle {
                         y: parent.height - height
-                        width: parent.width; height: 28; radius: 18
-                        color: Theme.alpha(Theme.surfaceContainerHigh, 0.9)
-                        border.width: 1; border.color: Theme.hairline
+                        width: parent.width; height: 40; radius: Theme.radiusCard
+                        color: Theme.alpha(Theme.glassBase, 0.52)
+                        border.width: 1; border.color: Theme.alpha(Theme.fg, 0.12)
                     }
                 }
                 NotificationCard {
@@ -164,7 +164,7 @@ PanelWindow {
         Rectangle {
             id: more
             visible: win.hidden > 0
-            x: (parent.width - width) / 2
+            x: list.x + (list.width - width) / 2
             y: list.y + list.contentHeight + 4
             width: moreLabel.implicitWidth + 26
             height: 28

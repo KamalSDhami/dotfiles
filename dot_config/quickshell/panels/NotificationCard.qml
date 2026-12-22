@@ -23,6 +23,7 @@ Item {
 
     // dismiss with a tail: slide out, then collapse so the neighbours close the gap, then tell the owner
     property bool leaving: false
+    property real flick: 0
     function dismissCard() {
         if (leaving) return
         leaving = true
@@ -30,7 +31,7 @@ Item {
     }
     SequentialAnimation {
         id: exitAnim
-        NumberAnimation { target: card; property: "dragX"; to: root.width * 1.15; duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
+        NumberAnimation { target: card; property: "dragX"; to: root.width * 1.15; duration: Math.max(120, Math.min(260, (root.width * 1.15 - card.dragX) / Math.max(root.flick, 0.6))); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
         NumberAnimation { target: root; property: "heightFactor"; to: 0; duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut }
         ScriptAction { script: root.dismissed() }
     }
@@ -42,7 +43,7 @@ Item {
     function ago(t) {
         const s = Math.floor((Date.now() - t) / 1000)
         if (s < 45) return "now"
-        if (s < 3600) return Math.max(1, Math.round(s / 60)) + "m ago"
+        if (s < 3600) return Math.max(1, Math.round(s / 60)) + "m"
         if (s < 86400) return Qt.formatDateTime(new Date(t), "h:mm AP")
         return Qt.formatDateTime(new Date(t), "d MMM")
     }
@@ -78,19 +79,13 @@ Item {
         opacity: 1 - Math.min(1, Math.max(0, dragX) / 320)
         scale: swipe.pressed && Math.abs(dragX) < 4 ? 0.985 : 1
         Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
-        Behavior on dragX { enabled: !swipe.pressed && !root.leaving; SpringAnimation { spring: 4; damping: 0.6; epsilon: 0.5 } }
+        Behavior on dragX { enabled: !swipe.pressed && !root.leaving && !Theme.reduceMotion; SpringAnimation { spring: 4; damping: 0.6; epsilon: 0.5 } }
 
         Glass {
-            visible: !root.inCenter
             anchors.fill: parent
-            radius: 20
+            radius: Theme.radiusCard
             fill: Theme.glassHigh
-        }
-        Card {
-            visible: root.inCenter
-            anchors.fill: parent
-            radius: 20
-            hovered: hover.hovered
+            elevation: 1
         }
 
         MouseArea {
@@ -100,18 +95,23 @@ Item {
             property real lastX
             property real vel
             property double lastT
+            property var samples: []
             cursorShape: Qt.ArrowCursor
-            onPressed: m => { startX = m.x; lastX = m.x; lastT = Date.now(); vel = 0 }
+            onPressed: m => { startX = m.x; lastX = m.x; lastT = Date.now(); vel = 0; samples = [] }
             onPositionChanged: m => {
                 if (!pressed) return
                 const dx = m.x - startX
                 card.dragX = dx > 0 ? dx : dx * 0.15
                 const now = Date.now()
-                if (now > lastT) vel = (m.x - lastX) / (now - lastT)
+                if (now > lastT) {
+                    samples.push((m.x - lastX) / (now - lastT))
+                    if (samples.length > 3) samples.shift()
+                    vel = samples.reduce((a, b) => a + b, 0) / samples.length
+                }
                 lastX = m.x; lastT = now
             }
             onReleased: {
-                if (card.dragX > 110 || vel > 0.9) root.dismissCard(); else if (Math.abs(card.dragX) < 4) {
+                if (card.dragX > 110 || (card.dragX > 24 && vel > 0.3)) { root.flick = vel; root.dismissCard() } else if (Math.abs(card.dragX) < 4) {
                     card.dragX = 0
                     root.activated()
                     if (root.live) {
@@ -132,15 +132,15 @@ Item {
             height: 38
             Rectangle {
                 anchors.fill: parent
-                radius: 10
+                radius: Theme.radiusControl
                 visible: pic.status !== Image.Ready
                 color: root.critical ? Theme.alpha(Theme.error, 0.3) : Theme.alpha(Theme.fg, 0.14)
-                Label {
+                Icon {
                     anchors.centerIn: parent
-                    text: (root.n.appName || "?").charAt(0).toUpperCase()
+                    name: "bell"
+                    size: 20
+                    filled: true
                     color: root.critical ? Theme.error : Theme.fgDim
-                    font.pixelSize: 17
-                    font.weight: Font.DemiBold
                 }
             }
             Image {
@@ -185,7 +185,7 @@ Item {
             text: root.n.summary || root.n.appName
             elide: Text.ElideRight
             maximumLineCount: 1
-            font.weight: Font.Bold
+            font.weight: Font.DemiBold
             font.pixelSize: 13
         }
         Label {
